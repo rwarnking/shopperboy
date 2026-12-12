@@ -174,6 +174,32 @@ export interface Purchase {
   version: number;
 }
 
+export interface InventoryEntry {
+  id: number;
+  item_id: number | null;
+  product_id: number | null;
+  purchase_id: number | null;
+  shopping_item_id: number | null;
+  name: string;
+  quantity: string;
+  unit: string;
+  location: string | null;
+  acquisition_date: string;
+  status: "in_stock" | "depleted";
+  version: number;
+}
+
+export interface InventoryEvent {
+  id: number;
+  kind: string;
+  quantity: string;
+  unit: string;
+  note: string | null;
+  actor_id: number;
+  created_at: string;
+  timezone: string;
+}
+
 export interface PriceSummary {
   unit: string;
   purchase_count: number;
@@ -221,7 +247,10 @@ export interface MoneyOverview {
 }
 
 export class ApiError extends Error {
-  constructor(message: string, public status: number) {
+  constructor(
+    message: string,
+    public status: number,
+  ) {
     super(message);
   }
 }
@@ -245,7 +274,10 @@ export async function request<T>(
   });
   const result = await response.json();
   if (!response.ok) {
-    throw new ApiError(result.error?.message ?? "The request failed.", response.status);
+    throw new ApiError(
+      result.error?.message ?? "The request failed.",
+      response.status,
+    );
   }
   return result as T;
 }

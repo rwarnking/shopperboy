@@ -7,7 +7,7 @@
 
 - [Description](#description)
 - [Features](#features)
-  - [Running v0.6.0](#running-v060)
+  - [Running v0.7.0](#running-v070)
 - [Development](#development)
   - [Dependencies](#dependencies)
   - [Docker persistence](#docker-persistence)
@@ -16,8 +16,8 @@
 ## Description
 
 Shopperboy is a household information system for money, groceries, inventory,
-recipes, and media. Version 0.6.0 adds shopping lists and purchase history.
-Inventory, recipes, and media are not yet implemented.
+recipes, and media. Version 0.7.0 adds household inventory and consumption.
+Recipes and media are not yet implemented.
 
 ## Features
 
@@ -33,10 +33,11 @@ Inventory, recipes, and media are not yet implemented.
 - Bank, credit card and cash accounts, transactions, transfers and savings
 - Recurring income and expenses with automatic recovery after downtime
 - Shopping lists, purchase items, private prices and purchase-time ratings
+- Household stock, purchase transfers, consumption and adjustment history
 - Period comparisons and money-over-time overview
 - Automated backend and frontend test setup
 
-## Running v0.6.0
+## Running v0.7.0
 
 The recommended deployment is Docker Compose:
 
@@ -127,6 +128,23 @@ household's price history and totals. Unit-price statistics are grouped by the
 exact recorded unit, without conversion. Purchase corrections retain history.
 Price-versus-rating analysis uses a selected household member's rating at
 purchase time; it omits missing or ambiguous ratings and unknown unit prices.
+
+On Inventory, add a general grocery or specific product manually, or add an
+identified purchase in full. Each purchase can enter inventory only once.
+Purchase corrections do not change stock already recorded; use an inventory
+adjustment if needed. Record additions, consumption, removals and adjustments
+against individual entries. Weight and volume convert between g/kg and ml/l;
+count and package cannot be converted to other dimensions. Stock cannot become
+negative, and depleted entries retain their history. Entries include acquisition
+date and optional location; expiry dates are not tracked.
+Manual stock can optionally link a whole matching shopping-list item without
+completing it. Inventory added from a linked purchase retains the link through
+that purchase.
+
+Inventory write API requests require a unique UUID `request_key`. Retry an
+uncertain request with the same key and identical payload to avoid recording it
+twice; reusing a key with different data is rejected. Inventory events also
+require the entry's current `version`.
 
 For a local backend:
 

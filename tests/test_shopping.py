@@ -1,4 +1,5 @@
 from datetime import datetime
+from uuid import uuid4
 
 import pytest
 
@@ -186,3 +187,101 @@ def test_merge_preserves_lists_purchases_and_price_history(app):
     assert bob.get("/api/v1/shopping/products/1/prices").get_json()["total_spent"] == "1.00"
     assert bob.get("/api/v1/shopping/purchases").get_json()["purchases"][0][
         "id"] == purchase.get_json()["purchase"]["id"]
+
+
+def test_inventory_conversion_validation_and_retry(app):
+    client = app.test_client()
+    setup(client, "alice")
+    path = "/api/v1/inventory/entries"
+    data = {"item_id": 1, "product_id": None, "quantity": "1.5", "unit": "l",
+            "acquisition_date": "2026-01-02", "location": "pantry",
+            "request_key": str(uuid4())}
+    assert send(client, "POST", path, {**data, "unit": "count"}).status_code == 400
+    response = send(client, "POST", path, data)
+    assert response.status_code == 201
+    entry = response.get_json()["entry"]
+    assert send(client, "POST", path, data).get_json()["entry"]["id"] == entry["id"]
+    assert send(client, "POST", path, {**data, "quantity": "2"}).status_code == 409
+    events_path = f"{path}/{entry['id']}/events"
+    event = {"request_key": str(uuid4()), "version": entry["version"],
+             "kind": "consumption", "quantity": "250", "unit": "ml"}
+    updated = send(client, "POST", events_path, event)
+    assert updated.status_code == 200
+    assert updated.get_json()["entry"]["quantity"] == "1.25"
+    assert send(client, "POST", events_path, event).get_json()["entry"]["quantity"] == "1.25"
+    assert len(client.get(events_path).get_json()["events"]) == 2
+    next_event = {**event, "request_key": str(uuid4()), "version": 2}
+    assert send(client, "POST", events_path, {**next_event, "unit": "g"}).status_code == 400
+    assert send(client, "POST", events_path, {**next_event, "quantity": "2000"}).status_code == 400
+    assert send(client, "POST", events_path, {**next_event, "version": 1}).status_code == 409
+    depleted = send(client, "POST", events_path, {**next_event, "quantity": "1250"})
+    assert depleted.get_json()["entry"]["status"] == "depleted"
+    assert len(client.get(events_path).get_json()["events"]) == 3
+    precise = send(client, "POST", events_path, {
+        **next_event, "request_key": str(uuid4()), "version": 3,
+        "kind": "addition", "quantity": "0.000001", "unit": "ml",
+    })
+    assert precise.get_json()["entry"]["quantity"] == "0.000000001"
+
+    counted = send(client, "POST", path, {
+        **data, "request_key": str(uuid4()), "unit": "count", "quantity": "1",
+    }).get_json()["entry"]
+    assert send(client, "POST", f"{path}/{counted['id']}/events", {
+        **event, "request_key": str(uuid4()), "quantity": "0.5", "unit": "count",
+    }).status_code == 400
+    with app.app_context():
+        db.session.get(User, 1).role = "read-only"
+        db.session.commit()
+    assert send(client, "POST", path, {**data, "request_key": str(uuid4())}).status_code == 403
+
+
+def test_inventory_purchase_privacy_corrections_and_merge(app):
+    alice, bob = app.test_client(), app.test_client()
+    _, account, category = setup(alice, "alice")
+    setup(bob, "bobby")
+    transaction = expense(alice, account, category, "2026-01-02")
+    purchase_data = {"transaction_id": transaction["id"], "product_id": 1,
+                     "description": "Apple", "quantity": "4", "unit": "count", "total": "3"}
+    purchase = send(alice, "POST", "/api/v1/shopping/purchases", purchase_data).get_json()["purchase"]
+    path = f"/api/v1/inventory/purchases/{purchase['id']}"
+    data = {"request_key": str(uuid4()), "location": "refrigerator"}
+    assert send(bob, "POST", path, data).status_code == 404
+    created = send(alice, "POST", path, data)
+    assert created.status_code == 201
+    entry = created.get_json()["entry"]
+    assert send(alice, "POST", path, data).get_json()["entry"]["id"] == entry["id"]
+    assert send(alice, "POST", path, {**data, "request_key": str(uuid4())}).status_code == 409
+    assert bob.get("/api/v1/inventory/entries").get_json()["entries"] == []
+    assert bob.get(f"/api/v1/inventory/entries/{entry['id']}/events").status_code == 404
+    assert send(alice, "PATCH", f"/api/v1/shopping/purchases/{purchase['id']}",
+                {**purchase_data, "quantity": "2", "version": purchase["version"]}).status_code == 200
+    assert alice.get("/api/v1/inventory/entries").get_json()["entries"][0]["quantity"] == "4"
+    invitation = send(alice, "POST", "/api/v1/household/invitations",
+                      {"username": "bobby"}).get_json()["invitation"]
+    assert send(bob, "POST", f"/api/v1/household/invitations/{invitation['id']}/accept",
+                {"household_name_from": "source"}).status_code == 200
+    assert bob.get("/api/v1/inventory/entries").get_json()["entries"][0]["id"] == entry["id"]
+    assert send(bob, "POST", path, data).status_code == 200
+
+
+def test_inventory_links_entire_matching_shopping_item(app):
+    alice, bob = app.test_client(), app.test_client()
+    setup(alice, "alice")
+    setup(bob, "bobby")
+    shopping_list = send(alice, "POST", "/api/v1/shopping/lists",
+                         {"name": "Weekly"}).get_json()["list"]
+    item = send(alice, "POST", f"/api/v1/shopping/lists/{shopping_list['id']}/items", {
+        "item_id": 1, "quantity": "1.5", "unit": "kg",
+    }).get_json()["item"]
+    data = {"item_id": None, "product_id": 1, "quantity": "1500", "unit": "g",
+            "acquisition_date": "2026-01-02", "shopping_item_id": item["id"],
+            "request_key": str(uuid4())}
+    path = "/api/v1/inventory/entries"
+    assert send(bob, "POST", path, data).status_code == 404
+    assert send(alice, "POST", path, {**data, "quantity": "750"}).status_code == 400
+    created = send(alice, "POST", path, data)
+    assert created.status_code == 201
+    assert created.get_json()["entry"]["shopping_item_id"] == item["id"]
+    assert send(alice, "POST", path, {**data, "request_key": str(uuid4())}).status_code == 409
+    assert alice.get(f"/api/v1/shopping/lists/{shopping_list['id']}/items").get_json()[
+        "items"][0]["completed_at"] is None

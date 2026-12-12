@@ -7,6 +7,7 @@ import SettingsView from "../views/SettingsView.vue";
 import CatalogView from "../views/CatalogView.vue";
 import MoneyView from "../views/MoneyView.vue";
 import ShoppingView from "../views/ShoppingView.vue";
+import InventoryView from "../views/InventoryView.vue";
 
 const placeholder = (title: string) => ({
   component: PlaceholderView,
@@ -21,6 +22,7 @@ const router = createRouter({
     { path: "/", name: "dashboard", component: DashboardView },
     { path: "/money", name: "money", component: MoneyView },
     { path: "/shopping", name: "shopping", component: ShoppingView },
+    { path: "/inventory", name: "inventory", component: InventoryView },
     { path: "/recipes", name: "recipes", ...placeholder("Recipes") },
     { path: "/media", name: "media", ...placeholder("Media") },
     { path: "/catalog", name: "catalog", component: CatalogView },
@@ -34,7 +36,8 @@ router.beforeEach(async (to) => {
   try {
     await ensureUser();
   } catch (error) {
-    authError.value = error instanceof Error ? error.message : "The API is unavailable.";
+    authError.value =
+      error instanceof Error ? error.message : "The API is unavailable.";
     if (to.name !== "login") return { name: "login" };
     return;
   }
