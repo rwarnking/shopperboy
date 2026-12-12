@@ -7,7 +7,7 @@
 
 - [Description](#description)
 - [Features](#features)
-  - [Running v0.2.0](#running-v020)
+  - [Running v0.3.0](#running-v030)
 - [Development](#development)
   - [Dependencies](#dependencies)
   - [Docker persistence](#docker-persistence)
@@ -15,7 +15,7 @@
 
 ## Description
 Shopperboy is a household information system for money, groceries, inventory,
-recipes, and media. Version 0.2.0 provides accounts and household membership.
+recipes, and media. Version 0.3.0 adds a shared grocery catalog and ratings.
 The financial, shopping, inventory, recipe, and media domains are not yet
 implemented.
 
@@ -28,9 +28,11 @@ implemented.
 - Registration, login, logout, persistent sessions, and individual timezones
 - Household invitations, explicit merge approval, and member roles
 - One-time main-admin bootstrap and application-admin management
+- Seeded grocery catalog with admin-managed categories and reviewed proposals
+- Individual grocery and product ratings with household-visible history
 - Automated backend and frontend test setup
 
-## Running v0.2.0
+## Running v0.3.0
 
 The recommended deployment is Docker Compose:
 
@@ -64,6 +66,13 @@ read-and-write member can invite a user from another household; any
 read-and-write member of that household can accept and explicitly choose the
 merged household name. The source household's members retain their accounts
 and roles. Other pending invitations remain available when possible.
+
+Open Catalog and ratings to browse groceries, submit item or product proposals,
+and rate them. Any signed-in user can propose changes; an application admin
+reviews them and manages categories. Ratings can be changed only by their owner
+with a read-and-write role, and are visible only within that user's household.
+Changes less than an hour apart share a history entry, while individual changes
+are retained for future purchase-time analysis.
 
 For a local backend:
 
@@ -141,6 +150,18 @@ server resolves the user and household from the session, not client IDs.
   `household_name_from` set explicitly to `source` or `target`.
 - `GET /api/v1/admin/users?page=1` and `PATCH /admin/users/<id>` are limited
   to the main-admin. User lists contain up to 50 entries and `next_page`.
+- `GET /api/v1/catalog/categories`, `/catalog/items`, and `/catalog/products`
+  browse the shared catalog; item and product detail endpoints append `/<id>`.
+  Category changes use `POST /catalog/categories`, `PATCH /catalog/categories/<id>`,
+  and `POST` to `/<id>/retire` or `/<id>/merge` (with `target_id`).
+- `POST /api/v1/catalog/proposals` submits an item or product `create` or
+  `update` proposal. `GET /catalog/proposals` lists the caller's proposals;
+  admins may use `scope=all` and review with `POST /catalog/proposals/<id>/review`
+  using `accept`, `reject`, or `resolve` and an existing `resolved_id`.
+- `POST /api/v1/ratings` saves the caller's `kind`, `target_id`, integer
+  `value`, and optional `comment`. `GET /ratings` takes `kind`, `target_id`,
+  and an optional household member `user_id`. Catalog and history listings
+  accept `page` and return `next_page`.
 
 API errors use an HTTP error status and `{"error":{"message":"..."}}`.
 
@@ -150,8 +171,8 @@ Docker Compose stores SQLite data in the `shopperboy-data` named volume mounted
 at `/app/data`. Container replacement does not remove that volume. Back it up
 by copying the database file only while the container is stopped. Restore by
 placing `shopperboy.db` in the volume at `/app/data`, then start the container
-to apply migrations. Back up before upgrading; the v0.2.0 migration preserves
-the existing v0.1.0 database.
+to apply migrations. Back up before upgrading; the v0.3.0 migration preserves
+existing account and household data.
 
 ## License
 

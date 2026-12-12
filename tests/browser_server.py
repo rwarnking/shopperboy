@@ -4,7 +4,9 @@ import signal
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from backend.app import create_app, db
+from flask_migrate import upgrade
+
+from backend.app import create_app
 
 
 if __name__ == "__main__":
@@ -18,5 +20,5 @@ if __name__ == "__main__":
             "SQLALCHEMY_DATABASE_URI": f"sqlite:///{Path(directory) / 'test.db'}",
         })
         with app.app_context():
-            db.create_all()
+            upgrade()
         app.run(host="127.0.0.1", port=5151, use_reloader=False)

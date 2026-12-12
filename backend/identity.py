@@ -123,8 +123,9 @@ def csrf_token():
     return session["csrf"]
 
 
-@identity.before_request
 def protect_requests():
+    if not request.path.startswith("/api/v1/"):
+        return
     if request.method not in ("GET", "HEAD", "OPTIONS"):
         expected = session.get("csrf")
         supplied = request.headers.get("X-CSRF-Token", "")

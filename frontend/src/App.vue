@@ -26,7 +26,7 @@ async function logout() {
         <RouterLink to="/shopping">Shopping</RouterLink>
         <RouterLink to="/recipes">Recipes</RouterLink>
         <RouterLink to="/media">Media</RouterLink>
-        <RouterLink to="/ratings">Ratings</RouterLink>
+        <RouterLink to="/catalog">Catalog and ratings</RouterLink>
         <RouterLink to="/analysis">Analysis</RouterLink>
         <RouterLink to="/settings">Settings</RouterLink>
         <button type="button" class="nav-button" @click="logout">

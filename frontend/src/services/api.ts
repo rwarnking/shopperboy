@@ -30,6 +30,50 @@ export interface ApiInfo {
   api: string;
 }
 
+export interface Category {
+  id: number;
+  name: string;
+  active: boolean;
+  merged_into_id: number | null;
+}
+
+export interface GroceryItem {
+  id: number;
+  name: string;
+  category: Category;
+  version: number;
+}
+
+export interface Product {
+  id: number;
+  name: string;
+  item: GroceryItem;
+  brand: string | null;
+  variant: string | null;
+  package_info: string | null;
+  version: number;
+}
+
+export interface Proposal {
+  id: number;
+  proposer_id: number;
+  kind: "item" | "product";
+  operation: "create" | "update";
+  target_id: number | null;
+  data: Record<string, string | number | null>;
+  status: "pending" | "accepted" | "rejected";
+  resolved_id: number | null;
+}
+
+export interface RatingEntry {
+  value: number;
+  comment: string | null;
+  created_at: string;
+  created_timezone: string;
+  modified_at: string;
+  modified_timezone: string;
+}
+
 export class ApiError extends Error {
   constructor(message: string, public status: number) {
     super(message);

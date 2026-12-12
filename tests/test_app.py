@@ -26,7 +26,7 @@ def test_info_endpoint():
     with app.test_client() as client:
         response = client.get("/api/v1/info")
         assert response.status_code == 200
-        assert response.get_json()["version"] == "0.2.0"
+        assert response.get_json()["version"] == "0.3.0"
 
 
 def test_frontend_routes_are_not_intercepted_by_static_handler():
