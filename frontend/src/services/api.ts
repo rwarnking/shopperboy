@@ -15,6 +15,7 @@ export interface Invitation {
   created_by: string;
   status: string;
   created_at: string;
+  needs_default_choice: boolean;
 }
 
 export interface AdminUser {
@@ -72,6 +73,76 @@ export interface RatingEntry {
   created_timezone: string;
   modified_at: string;
   modified_timezone: string;
+}
+
+export interface MoneyAccount {
+  id: number;
+  version: number;
+  name: string;
+  kind: "bank" | "credit" | "cash";
+  opening_amount: string;
+  opening_date: string;
+  opening_timezone: string;
+  balance: string | null;
+}
+
+export interface MoneyCategory {
+  id: number;
+  name: string;
+}
+
+export interface MoneyTransaction {
+  id: number;
+  version: number;
+  kind: "income" | "expense";
+  account_id: number;
+  account: string;
+  category_id: number;
+  category: string;
+  amount: string;
+  date: string;
+  time: string | null;
+  timezone: string;
+  description: string;
+  source: string;
+  created_at: string;
+  modified_at: string;
+}
+
+export interface MoneyTransfer {
+  id: number;
+  version: number;
+  source_account_id: number;
+  destination_account_id: number;
+  amount: string;
+  date: string;
+  time: string | null;
+  timezone: string;
+  description: string | null;
+}
+
+export interface MoneyPeriod {
+  start: string;
+  end: string;
+  has_data: boolean;
+  income: string;
+  expenses: string;
+  savings: string;
+  savings_rate: string | null;
+}
+
+export interface MoneyComparison {
+  period: MoneyPeriod;
+  percent_change: Record<"income" | "expenses" | "savings", string | null>;
+}
+
+export interface MoneyOverview {
+  period: MoneyPeriod;
+  previous: MoneyComparison | null;
+  year_over_year: MoneyComparison | null;
+  balance: string | null;
+  accounts: MoneyAccount[];
+  series: (MoneyPeriod & { balance: string | null })[];
 }
 
 export class ApiError extends Error {

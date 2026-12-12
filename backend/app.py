@@ -59,10 +59,12 @@ def create_app(config=None):
     migrate.init_app(app, db)
     from backend.catalog import catalog
     from backend.identity import bootstrap_main_admin, identity, protect_requests
+    from backend.money import money
 
     app.before_request(protect_requests)
     app.register_blueprint(identity)
     app.register_blueprint(catalog)
+    app.register_blueprint(money)
     app.cli.add_command(bootstrap_main_admin)
 
     @app.errorhandler(HTTPException)
@@ -80,7 +82,7 @@ def create_app(config=None):
     def info():
         return jsonify(
             name="Shopperboy",
-            version="0.3.0",
+            version="0.4.0",
             api="v1",
         )
 

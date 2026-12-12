@@ -15,6 +15,7 @@ const nextPage = ref<number | null>(null);
 const inviteUsername = ref("");
 const timezone = ref(currentUser.value?.timezone ?? "UTC");
 const choices = ref<Record<number, string>>({});
+const paymentChoices = ref<Record<number, string>>({});
 const error = ref("");
 const message = ref("");
 const loading = ref(false);
@@ -73,6 +74,7 @@ async function accept(invitation: Invitation) {
   await perform(async () => {
     await request(`/household/invitations/${invitation.id}/accept`, "POST", {
       household_name_from: choices.value[invitation.id],
+      default_payment_from: paymentChoices.value[invitation.id],
     });
     await refreshUser();
     await load();
@@ -188,9 +190,22 @@ async function loadMore() {
                 <option value="target">{{ invitation.target.name }}</option>
               </select>
             </label>
+            <label v-if="invitation.needs_default_choice">
+              Default payment method after merge
+              <select v-model="paymentChoices[invitation.id]" required>
+                <option disabled value="">Choose a household's default</option>
+                <option value="source">{{ invitation.source.name }}</option>
+                <option value="target">{{ invitation.target.name }}</option>
+              </select>
+            </label>
             <button
               type="submit"
-              :disabled="loading || !choices[invitation.id]"
+              :disabled="
+                loading ||
+                !choices[invitation.id] ||
+                (invitation.needs_default_choice &&
+                  !paymentChoices[invitation.id])
+              "
             >
               Accept and merge
             </button>

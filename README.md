@@ -7,7 +7,7 @@
 
 - [Description](#description)
 - [Features](#features)
-  - [Running v0.3.0](#running-v030)
+  - [Running v0.4.0](#running-v040)
 - [Development](#development)
   - [Dependencies](#dependencies)
   - [Docker persistence](#docker-persistence)
@@ -15,8 +15,8 @@
 
 ## Description
 Shopperboy is a household information system for money, groceries, inventory,
-recipes, and media. Version 0.3.0 adds a shared grocery catalog and ratings.
-The financial, shopping, inventory, recipe, and media domains are not yet
+recipes, and media. Version 0.4.0 adds household financial records.
+The shopping, inventory, recipe, and media domains are not yet
 implemented.
 
 ## Features
@@ -30,9 +30,11 @@ implemented.
 - One-time main-admin bootstrap and application-admin management
 - Seeded grocery catalog with admin-managed categories and reviewed proposals
 - Individual grocery and product ratings with household-visible history
+- Bank, credit card and cash accounts, transactions, transfers and savings
+- Period comparisons and money-over-time overview
 - Automated backend and frontend test setup
 
-## Running v0.3.0
+## Running v0.4.0
 
 The recommended deployment is Docker Compose:
 
@@ -66,6 +68,9 @@ read-and-write member can invite a user from another household; any
 read-and-write member of that household can accept and explicitly choose the
 merged household name. The source household's members retain their accounts
 and roles. Other pending invitations remain available when possible.
+If both households have a default payment method, the recipient must explicitly
+choose which one to retain. Both households' accounts, cash balances,
+categories, and transactions are preserved.
 
 Open Catalog and ratings to browse groceries, submit item or product proposals,
 and rate them. Any signed-in user can propose changes; an application admin
@@ -73,6 +78,19 @@ reviews them and manages categories. Ratings can be changed only by their owner
 with a read-and-write role, and are visible only within that user's household.
 Changes less than an hour apart share a history entry, while individual changes
 are retained for future purchase-time analysis.
+
+On the Money page, set up bank, credit card or cash accounts with their opening
+amounts and effective dates. Add categories, choose a default payment method,
+and record income, expenses and transfers. Transactions, transfers and opening
+balances can be corrected; previous values remain available in correction
+history. Money is stored as integer euro cents, rounding decimal input to the
+nearest cent with ties away from zero. Dates without a known time remain
+untimed. An ambiguous or nonexistent local time is rejected; when untimed
+entries cannot be placed reliably across a timezone or opening boundary, the
+affected balance is shown as unavailable rather than guessed. Savings are
+recorded income minus recorded expenses, excluding transfers, grouped by the
+date originally recorded. End-of-day balances use the viewing user's timezone.
+Recurring transactions are not yet implemented.
 
 For a local backend:
 
@@ -162,6 +180,17 @@ server resolves the user and household from the session, not client IDs.
   `value`, and optional `comment`. `GET /ratings` takes `kind`, `target_id`,
   and an optional household member `user_id`. Catalog and history listings
   accept `page` and return `next_page`.
+- `/api/v1/money/accounts`, `/categories`, `/transactions`, and `/transfers`
+  list and create household records. Accounts, transactions, and transfers
+  support `PATCH /<id>` corrections and `GET /<id>/revisions`. Amounts are
+  decimal strings in euros; dates use `YYYY-MM-DD` and times are optional.
+  Corrections must include the last-read `version`; stale edits return 409.
+- `GET` and `PATCH /api/v1/money/default-payment` read and set the household
+  account used as the default. `GET /money/overview` accepts `period` values
+  `current_month`, `previous_month`, `current_year`, `previous_year`,
+  `month` (with `month=YYYY-MM`) or `custom` (with `start` and `end` dates).
+  It reports period savings, cumulative balances, comparisons and time-series
+  values. A null balance or percentage represents unavailable information.
 
 API errors use an HTTP error status and `{"error":{"message":"..."}}`.
 
@@ -171,7 +200,7 @@ Docker Compose stores SQLite data in the `shopperboy-data` named volume mounted
 at `/app/data`. Container replacement does not remove that volume. Back it up
 by copying the database file only while the container is stopped. Restore by
 placing `shopperboy.db` in the volume at `/app/data`, then start the container
-to apply migrations. Back up before upgrading; the v0.3.0 migration preserves
+to apply migrations. Back up before upgrading; the v0.4.0 migration preserves
 existing account and household data.
 
 ## License

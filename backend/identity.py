@@ -318,6 +318,10 @@ def change_role(user_id):
 
 
 def invitation_json(invitation):
+    from backend.money import MoneySettings
+
+    source_settings = db.session.get(MoneySettings, invitation.source_id)
+    target_settings = db.session.get(MoneySettings, invitation.target_id)
     return {
         "id": invitation.id,
         "source": {"id": invitation.source.id, "name": invitation.source.name},
@@ -325,6 +329,10 @@ def invitation_json(invitation):
         "created_by": invitation.created_by.username,
         "status": invitation.status,
         "created_at": invitation.created_at.isoformat() + "Z",
+        "needs_default_choice": bool(
+            source_settings and source_settings.default_account_id
+            and target_settings and target_settings.default_account_id
+        ),
     }
 
 
@@ -373,7 +381,9 @@ def invite():
     return jsonify(invitation=invitation_json(invitation)), 201
 
 
-def merge_households(invitation_id, actor, chosen):
+def merge_households(invitation_id, actor, chosen, default_from=None):
+    from backend.money import MoneyAccount, MoneyCategory, MoneySettings, Transaction, Transfer
+
     invitation = db.session.get(Invitation, invitation_id)
     if invitation is None or invitation.target_id != actor.household_id:
         raise IdentityError("Invitation not found.", 404)
@@ -398,6 +408,14 @@ def merge_households(invitation_id, actor, chosen):
         raise IdentityError("Invitation has changed; reload and try again.", 409)
     if len(households) != 2 or any(item.merged_into_id is not None for item in households):
         raise IdentityError("A household has already been merged.", 409)
+    source_settings = db.session.get(MoneySettings, invitation.source_id)
+    target_settings = db.session.get(MoneySettings, invitation.target_id)
+    source_default = source_settings.default_account_id if source_settings else None
+    target_default = target_settings.default_account_id if target_settings else None
+    if source_default and target_default and default_from not in ("source", "target"):
+        raise IdentityError("Choose which household's default payment method to retain.")
+    selected_default = (source_default if default_from == "source" else target_default) \
+        if source_default and target_default else source_default or target_default
     claimed = db.session.execute(
         update(Invitation).where(
             Invitation.id == invitation_id, Invitation.status == "pending"
@@ -413,6 +431,17 @@ def merge_households(invitation_id, actor, chosen):
     db.session.execute(
         update(User).where(User.household_id == source.id).values(household_id=target.id)
     )
+    for model in (MoneyAccount, MoneyCategory, Transaction, Transfer):
+        db.session.execute(
+            update(model).where(model.household_id == source.id).values(household_id=target.id)
+        )
+    if source_settings is not None:
+        db.session.delete(source_settings)
+    if selected_default is not None:
+        if target_settings is None:
+            target_settings = MoneySettings(household_id=target.id)
+            db.session.add(target_settings)
+        target_settings.default_account_id = selected_default
     source.merged_into_id = target.id
     db.session.execute(
         update(Invitation).where(
@@ -440,7 +469,9 @@ def merge_households(invitation_id, actor, chosen):
 @identity.post("/household/invitations/<int:invitation_id>/accept")
 @writable
 def accept_invitation(invitation_id):
-    user = merge_households(invitation_id, g.user, body().get("household_name_from"))
+    data = body()
+    user = merge_households(invitation_id, g.user, data.get("household_name_from"),
+                            data.get("default_payment_from"))
     return jsonify(user=user_json(user))
 
 
