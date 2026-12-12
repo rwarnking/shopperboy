@@ -1,13 +1,25 @@
 import os
+from datetime import timedelta
 from pathlib import Path
 
-from flask import Flask, jsonify, send_from_directory
+from flask import Flask, jsonify, request, send_from_directory
 from flask_migrate import Migrate
 from flask_sqlalchemy import SQLAlchemy
+from sqlalchemy import event
+from sqlalchemy.engine import Engine
+from werkzeug.exceptions import HTTPException
 
 
 db = SQLAlchemy()
 migrate = Migrate()
+
+
+@event.listens_for(Engine, "connect")
+def enable_sqlite_foreign_keys(connection, _record):
+    if connection.__class__.__module__ == "sqlite3":
+        cursor = connection.cursor()
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.close()
 
 
 class Setting(db.Model):
@@ -22,25 +34,39 @@ def create_app(config=None):
     frontend_dir = base_dir / "frontend" / "dist"
     (base_dir / "data").mkdir(parents=True, exist_ok=True)
 
-    app = Flask(
-        __name__,
-        static_folder=str(frontend_dir),
-        static_url_path="/",
-    )
+    app = Flask(__name__, static_folder=None)
     app.config.from_mapping(
-        SECRET_KEY=os.environ.get("SHOPPERBOY_SECRET_KEY", "development-only-change-me"),
+        SECRET_KEY=os.environ.get("SHOPPERBOY_SECRET_KEY"),
         SQLALCHEMY_DATABASE_URI=os.environ.get(
             "DATABASE_URL",
             f"sqlite:///{base_dir / 'data' / 'shopperboy.db'}",
         ),
         SQLALCHEMY_TRACK_MODIFICATIONS=False,
+        MAX_CONTENT_LENGTH=65536,
         JSON_SORT_KEYS=False,
+        SESSION_COOKIE_HTTPONLY=True,
+        SESSION_COOKIE_SAMESITE="Lax",
+        SESSION_COOKIE_SECURE=os.environ.get("SESSION_COOKIE_SECURE", "false").lower()
+        == "true",
+        PERMANENT_SESSION_LIFETIME=timedelta(days=30),
     )
     if config:
         app.config.update(config)
+    if not app.config["SECRET_KEY"]:
+        raise RuntimeError("SHOPPERBOY_SECRET_KEY must be configured.")
 
     db.init_app(app)
     migrate.init_app(app, db)
+    from backend.identity import bootstrap_main_admin, identity
+
+    app.register_blueprint(identity)
+    app.cli.add_command(bootstrap_main_admin)
+
+    @app.errorhandler(HTTPException)
+    def http_error(error):
+        if request.path == "/api" or request.path.startswith("/api/"):
+            return jsonify(error={"message": error.description}), error.code
+        return error
 
     @app.get("/api/v1/health")
     def health():
@@ -51,18 +77,20 @@ def create_app(config=None):
     def info():
         return jsonify(
             name="Shopperboy",
-            version="0.1.0",
+            version="0.2.0",
             api="v1",
         )
 
     @app.get("/", defaults={"path": ""})
     @app.get("/<path:path>")
     def frontend(path):
-        if path.startswith("api/"):
-            return jsonify(error="not_found"), 404
+        if path == "api" or path.startswith("api/"):
+            return jsonify(error={"message": "Endpoint not found."}), 404
         target = frontend_dir / path
         if path and target.is_file():
             return send_from_directory(frontend_dir, path)
+        if path.startswith("assets/"):
+            return "Asset not found.", 404
         if (frontend_dir / "index.html").is_file():
             return send_from_directory(frontend_dir, "index.html")
         return (

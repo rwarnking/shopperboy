@@ -42,6 +42,7 @@ jobs:
       - name: Run migrations
         env:
           DATABASE_URL: sqlite:///./test-data.db
+          SHOPPERBOY_SECRET_KEY: ci-test-only
         run: flask --app backend.wsgi:app db upgrade
 
       - name: Audit frontend dependencies
@@ -49,3 +50,10 @@ jobs:
 
       - name: Build frontend
         run: npm run build --prefix frontend
+
+      - name: Install Firefox
+        run: >-
+          npm exec --prefix frontend -- playwright install --with-deps firefox
+
+      - name: Run Firefox browser tests
+        run: npm run test:browser --prefix frontend

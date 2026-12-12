@@ -1,15 +1,20 @@
 import { createRouter, createWebHistory } from "vue-router";
+import { authError, currentUser, ensureUser } from "../stores/auth";
 import DashboardView from "../views/DashboardView.vue";
 import PlaceholderView from "../views/PlaceholderView.vue";
+import AuthView from "../views/AuthView.vue";
+import SettingsView from "../views/SettingsView.vue";
 
 const placeholder = (title: string) => ({
   component: PlaceholderView,
   props: { title },
 });
 
-export default createRouter({
+const router = createRouter({
   history: createWebHistory(),
   routes: [
+    { path: "/login", name: "login", component: AuthView },
+    { path: "/register", name: "register", component: AuthView },
     { path: "/", name: "dashboard", component: DashboardView },
     { path: "/money", name: "money", ...placeholder("Money") },
     { path: "/shopping", name: "shopping", ...placeholder("Shopping") },
@@ -17,6 +22,21 @@ export default createRouter({
     { path: "/media", name: "media", ...placeholder("Media") },
     { path: "/ratings", name: "ratings", ...placeholder("Ratings") },
     { path: "/analysis", name: "analysis", ...placeholder("Analysis") },
-    { path: "/settings", name: "settings", ...placeholder("Settings") },
+    { path: "/settings", name: "settings", component: SettingsView },
   ],
 });
+
+router.beforeEach(async (to) => {
+  try {
+    await ensureUser();
+  } catch (error) {
+    authError.value = error instanceof Error ? error.message : "The API is unavailable.";
+    if (to.name !== "login") return { name: "login" };
+    return;
+  }
+  const publicPage = to.name === "login" || to.name === "register";
+  if (!currentUser.value && !publicPage) return { name: "login" };
+  if (currentUser.value && publicPage) return { name: "dashboard" };
+});
+
+export default router;

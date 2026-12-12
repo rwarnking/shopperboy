@@ -12,6 +12,8 @@ discuss the intended behavior.
 4. Start the Flask API and Vite frontend separately.
 5. Before opening a pull request, run the backend tests/lint and frontend
    tests/lint/build commands.
+6. Install Firefox with `npx playwright install firefox` inside `frontend/`
+   and run `npm run test:browser` after building the frontend.
 
 Pull requests should describe the change and its user-visible impact. Keep
 changes focused, add tests for new behavior, and ensure the CI checks pass.
@@ -25,6 +27,8 @@ Use concise imperative commit subjects, such as `Fix timer pause handling`.
 Each implementation version has a changelog at
 `changelogs/v<major>.<minor>.<patch>.md`. Releases include the runnable Docker
 application and must update the README and migration documentation.
+A push to `main` with the exact subject `Release vMAJOR.MINOR.PATCH` creates
+the matching tag and release after checks pass.
 
 ## Project conduct
 

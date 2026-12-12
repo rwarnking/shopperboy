@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   create-release:
-    name: Publish v0.1.0 release
+    name: Publish versioned release
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -17,23 +17,35 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Validate release changelog
-        run: test -s changelogs/v0.1.0.md
+      - name: Validate release version and changelog
+        id: version
+        env:
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          subject="${COMMIT_MESSAGE%%$'\n'*}"
+          if [[ ! "$subject" =~ ^Release\ (v[0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            echo "::error::Release subject must be Release vMAJOR.MINOR.PATCH"
+            exit 1
+          fi
+          tag="${BASH_REMATCH[1]}"
+          test -s "changelogs/${tag}.md"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
       - name: Create and push release tag
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ steps.version.outputs.tag }}
         run: |
-          if git rev-parse --verify --quiet "refs/tags/v0.1.0"; then
-            echo "Tag v0.1.0 already exists"
-            exit 0
+          if git rev-parse --verify --quiet "refs/tags/$RELEASE_TAG"; then
+            echo "::error::Tag $RELEASE_TAG already exists"
+            exit 1
           fi
-          git tag -a "v0.1.0" -m "Shopperboy v0.1.0"
-          git push origin "v0.1.0"
+          git tag -a "$RELEASE_TAG" -m "Shopperboy $RELEASE_TAG"
+          git push origin "$RELEASE_TAG"
 
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.1.0
-          name: Shopperboy v0.1.0
-          body_path: changelogs/v0.1.0.md
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: Shopperboy ${{ steps.version.outputs.tag }}
+          body_path: changelogs/${{ steps.version.outputs.tag }}.md

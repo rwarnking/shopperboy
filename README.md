@@ -7,7 +7,7 @@
 
 - [Description](#description)
 - [Features](#features)
-  - [Running v0.1.0](#running-v010)
+  - [Running v0.2.0](#running-v020)
 - [Development](#development)
   - [Dependencies](#dependencies)
   - [Docker persistence](#docker-persistence)
@@ -15,9 +15,9 @@
 
 ## Description
 Shopperboy is a household information system for money, groceries, inventory,
-recipes, and media. Version 0.1.0 establishes the Flask, SQLAlchemy, Vue,
-database migration, dark-theme navigation, test, and container foundations.
-Feature domains are implemented in later versioned releases.
+recipes, and media. Version 0.2.0 provides accounts and household membership.
+The financial, shopping, inventory, recipe, and media domains are not yet
+implemented.
 
 ## Features
 
@@ -25,32 +25,60 @@ Feature domains are implemented in later versioned releases.
 - Vue 3 application shell with Vue Router and dark theme
 - SQLite database migrations
 - Docker deployment with persistent data
+- Registration, login, logout, persistent sessions, and individual timezones
+- Household invitations, explicit merge approval, and member roles
+- One-time main-admin bootstrap and application-admin management
 - Automated backend and frontend test setup
 
-## Running v0.1.0
+## Running v0.2.0
 
 The recommended deployment is Docker Compose:
 
 ```sh
 cp .env.example .env
+# Replace SHOPPERBOY_SECRET_KEY in .env with a unique random secret.
+# For example, generate one with: python -c "import secrets; print(secrets.token_urlsafe(48))"
 docker compose up --build -d
 ```
 
-Open `http://localhost:5000`. The container runs migrations automatically and
-starts the production Gunicorn server. Set `SHOPPERBOY_SECRET_KEY` before
-internet exposure.
+Open `http://localhost:5000` and register the first account. The container runs
+migrations automatically and starts Gunicorn. The placeholder secret is
+rejected; never commit the real `.env` file. Keep the same secret across
+restarts or existing sessions will stop working.
+
+The default bind address is loopback only. To allow NAS network access, set
+`SHOPPERBOY_BIND_ADDRESS` appropriately and use a trusted HTTPS reverse proxy;
+set `SESSION_COOKIE_SECURE=true` when HTTPS is enabled. Do not expose the app
+directly to the internet; use a reverse proxy with TLS and login rate limiting.
+There is currently no password reset or user removal.
+
+After registering, a trusted server operator can bootstrap the main-admin once:
+
+```sh
+docker compose exec shopperboy flask --app backend.wsgi:app bootstrap-main-admin USERNAME
+```
+
+Only the main-admin can grant or revoke application admin access from Settings.
+An application admin cannot access another household's private data. A
+read-and-write member can invite a user from another household; any
+read-and-write member of that household can accept and explicitly choose the
+merged household name. The source household's members retain their accounts
+and roles. Other pending invitations remain available when possible.
 
 For a local backend:
 
 ```sh
 python -m venv .venv
-.venv/bin/pip install -r requirements.txt
+source .venv/bin/activate
+pip install -r requirements.txt
+export SHOPPERBOY_SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')"
 flask --app backend.wsgi:app db upgrade
 flask --app backend.wsgi:app run
 ```
 
 For Windows PowerShell, activate the environment with
-`.venv\Scripts\Activate.ps1`.
+`.venv\Scripts\Activate.ps1` and set a secret with
+`$env:SHOPPERBOY_SECRET_KEY = "<unique-random-secret>"`.
 
 In another terminal:
 
@@ -89,7 +117,32 @@ npm run lint:typescript
 npm run lint:vue
 npm test
 npm run build
+npx playwright install firefox
+npm run test:browser
 ```
+
+Browser tests start a disposable local backend and require Python dependencies,
+Firefox installed by Playwright, and a frontend build. They do not use the NAS
+database.
+
+## API
+
+The versioned API uses JSON. `GET /api/v1/auth/csrf` provides a CSRF token for
+the current session; send it as `X-CSRF-Token` for every POST or PATCH, including
+registration and login. Session cookies are HTTP-only and SameSite=Lax. The
+server resolves the user and household from the session, not client IDs.
+
+- `POST /api/v1/auth/register`, `/login`, and `/logout`; `GET /auth/me`
+- `PATCH /api/v1/account` updates the signed-in user's IANA timezone.
+- `GET /api/v1/household` and `PATCH /household/members/<id>` view membership
+  and change roles.
+- `GET` and `POST /api/v1/household/invitations` list or create invitations;
+  `POST /household/invitations/<id>/accept` accepts one with
+  `household_name_from` set explicitly to `source` or `target`.
+- `GET /api/v1/admin/users?page=1` and `PATCH /admin/users/<id>` are limited
+  to the main-admin. User lists contain up to 50 entries and `next_page`.
+
+API errors use an HTTP error status and `{"error":{"message":"..."}}`.
 
 ## Docker persistence
 
@@ -97,7 +150,8 @@ Docker Compose stores SQLite data in the `shopperboy-data` named volume mounted
 at `/app/data`. Container replacement does not remove that volume. Back it up
 by copying the database file only while the container is stopped. Restore by
 placing `shopperboy.db` in the volume at `/app/data`, then start the container
-to apply migrations.
+to apply migrations. Back up before upgrading; the v0.2.0 migration preserves
+the existing v0.1.0 database.
 
 ## License
 

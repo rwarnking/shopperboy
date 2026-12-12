@@ -2,12 +2,13 @@
 services:
   shopperboy:
     build: .
-    image: shopperboy:0.1.0
+    image: shopperboy:0.2.0
     ports:
-      - "5000:5000"
+      - "${SHOPPERBOY_BIND_ADDRESS:-127.0.0.1}:5000:5000"
     environment:
       DATABASE_URL: sqlite:////app/data/shopperboy.db
-      SHOPPERBOY_SECRET_KEY: change-me-before-internet-exposure
+      SHOPPERBOY_SECRET_KEY: ${SHOPPERBOY_SECRET_KEY:?Set SHOPPERBOY_SECRET_KEY}
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
     volumes:
       - shopperboy-data:/app/data
     restart: unless-stopped

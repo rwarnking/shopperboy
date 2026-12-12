@@ -1,14 +1,15 @@
 {
   "name": "shopperboy",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vue-tsc -b && vite build",
     "lint:vue": "eslint src --ext .vue",
     "lint:typescript": "eslint src --ext .ts",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:browser": "playwright test"
   },
   "dependencies": {
     "d3": "^7.9.0",
@@ -16,6 +17,7 @@
     "vue-router": "^4.5.1"
   },
   "devDependencies": {
+    "@playwright/test": "^1.57.0",
     "@types/d3": "^7.4.3",
     "@vitejs/plugin-vue": "^6.0.1",
     "@vue/test-utils": "^2.4.6",

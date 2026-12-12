@@ -26,8 +26,8 @@ onMounted(async () => {
       <article class="card">
         <h2>Getting started</h2>
         <p>
-          Foundation services are ready. Domain features arrive in later
-          versions.
+          Manage your account, household members, and invitations in Settings.
+          Other domains arrive in later versions.
         </p>
       </article>
     </div>

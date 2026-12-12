@@ -1,3 +1,4 @@
 *.yml text eol=lf
 *.yaml text eol=lf
 *.vue text eol=lf
+*.sh text eol=lf
