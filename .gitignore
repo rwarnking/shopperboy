@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.venv/
+data/
+frontend/node_modules/
+frontend/dist/
+frontend/*.tsbuildinfo
+frontend/src/**/*.vue.js
+.env
+specification.md

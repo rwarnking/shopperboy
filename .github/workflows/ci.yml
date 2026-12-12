@@ -1,0 +1,44 @@
+---
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linter:
+    name: Lint
+    uses: ./.github/workflows/linter.yml
+    permissions:
+      contents: read
+      statuses: write
+
+  tests:
+    name: Tests and build
+    uses: ./.github/workflows/tests.yml
+    permissions:
+      contents: read
+
+  deploy:
+    name: Container build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [linter, tests]
+    uses: ./.github/workflows/deploy.yml
+    permissions:
+      contents: read
+
+  release:
+    name: Create version release
+    if: >-
+      github.event_name == 'push' &&
+      startsWith(github.event.head_commit.message, 'Release v')
+    needs: [linter, tests]
+    uses: ./.github/workflows/release.yml
+    permissions:
+      contents: write

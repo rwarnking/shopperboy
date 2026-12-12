@@ -1,0 +1,16 @@
+---
+services:
+  shopperboy:
+    build: .
+    image: shopperboy:0.1.0
+    ports:
+      - "5000:5000"
+    environment:
+      DATABASE_URL: sqlite:////app/data/shopperboy.db
+      SHOPPERBOY_SECRET_KEY: change-me-before-internet-exposure
+    volumes:
+      - shopperboy-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  shopperboy-data:

@@ -1,0 +1,39 @@
+---
+name: Release
+
+on:
+  workflow_call:
+
+permissions:
+  contents: write
+
+jobs:
+  create-release:
+    name: Publish v0.1.0 release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Validate release changelog
+        run: test -s changelogs/v0.1.0.md
+
+      - name: Create and push release tag
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if git rev-parse --verify --quiet "refs/tags/v0.1.0"; then
+            echo "Tag v0.1.0 already exists"
+            exit 0
+          fi
+          git tag -a "v0.1.0" -m "Shopperboy v0.1.0"
+          git push origin "v0.1.0"
+
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.1.0
+          name: Shopperboy v0.1.0
+          body_path: changelogs/v0.1.0.md
