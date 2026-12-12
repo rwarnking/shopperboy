@@ -7,7 +7,7 @@
 
 - [Description](#description)
 - [Features](#features)
-  - [Running v0.8.0](#running-v080)
+  - [Running v0.9.0](#running-v090)
 - [Development](#development)
   - [Dependencies](#dependencies)
   - [Docker persistence](#docker-persistence)
@@ -16,7 +16,7 @@
 ## Description
 
 Shopperboy is a household information system for money, groceries, inventory,
-recipes, and media. Version 0.8.0 adds recipes and meal planning.
+recipes, and media. Version 0.9.0 adds local receipt scanning.
 Media is not yet implemented.
 
 ## Features
@@ -35,10 +35,11 @@ Media is not yet implemented.
 - Shopping lists, purchase items, private prices and purchase-time ratings
 - Household stock, purchase transfers, consumption and adjustment history
 - Recipes, meal calendar, cooking, shopping suggestions and recipe ratings
+- Local English/German receipt OCR, review, and atomic purchase recording
 - Period comparisons and money-over-time overview
 - Automated backend and frontend test setup
 
-## Running v0.8.0
+## Running v0.9.0
 
 The recommended deployment is Docker Compose:
 
@@ -167,6 +168,19 @@ multiple entries for one ingredient. If stock or plans change before
 confirmation, review the refreshed suggestions. Product pages link household
 recipes; recipe ratings are separate from product ratings.
 
+On Receipts, upload or photograph a JPEG, PNG or WebP image up to 10 MiB,
+or enter the details manually. OCR runs locally using Tesseract with English
+and German; images are discarded immediately after extraction and never sent
+to an external service. Review all extracted fields and product suggestions.
+The itemized sum may be less than the receipt total, with the difference
+remaining unitemized, but it cannot exceed the total. Confirmation atomically
+records the expense, purchases and any selected inventory. Retry an uncertain
+confirmation without editing it; the same request ID prevents duplicates.
+Unidentified purchases can remain unresolved and be identified later on
+Shopping. Product proposals require admin review; accepted or resolved
+proposals automatically identify linked purchases without exposing receipt
+details to reviewers. Add those purchases to Inventory after identification.
+
 For a local backend:
 
 ```sh
@@ -197,6 +211,7 @@ npm run dev
 - Node.js 22.22.2+ or 24.15.0+ (LTS), or 26+
 - npm
 - Python 3.11 or later
+- Tesseract OCR with the `eng` and `deu` language data (included in Docker)
 - Docker for deployment verification
 
 Backend commands:

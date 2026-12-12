@@ -358,6 +358,26 @@ export async function request<T>(
   return result as T;
 }
 
+export async function uploadReceipt<T>(file: File): Promise<T> {
+  const csrf = await request<{ csrf_token: string }>("/auth/csrf");
+  const response = await fetch("/api/v1/receipts/extract", {
+    method: "POST",
+    headers: {
+      "X-CSRF-Token": csrf.csrf_token,
+      "Content-Type": file.type || "application/octet-stream",
+    },
+    credentials: "same-origin",
+    body: file,
+  });
+  const result = await response.json();
+  if (!response.ok)
+    throw new ApiError(
+      result.error?.message ?? "The upload failed.",
+      response.status,
+    );
+  return result as T;
+}
+
 export function getInfo(): Promise<ApiInfo> {
   return request<ApiInfo>("/info");
 }

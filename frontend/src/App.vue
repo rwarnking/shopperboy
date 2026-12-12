@@ -24,6 +24,7 @@ async function logout() {
         <RouterLink to="/">Dashboard</RouterLink>
         <RouterLink to="/money">Money</RouterLink>
         <RouterLink to="/shopping">Shopping</RouterLink>
+        <RouterLink to="/receipts">Receipts</RouterLink>
         <RouterLink to="/inventory">Inventory</RouterLink>
         <RouterLink to="/recipes">Recipes</RouterLink>
         <RouterLink to="/media">Media</RouterLink>

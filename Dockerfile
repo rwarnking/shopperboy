@@ -11,7 +11,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     SHOPPERBOY_DATA_DIR=/app/data \
     DATABASE_URL=sqlite:////app/data/shopperboy.db
 WORKDIR /app
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates tesseract-ocr tesseract-ocr-eng tesseract-ocr-deu && rm -rf /var/lib/apt/lists/*
 COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 COPY backend ./backend

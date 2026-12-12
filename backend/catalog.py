@@ -461,6 +461,10 @@ def apply_proposal(proposal, reviewer, decision, resolved_id):
             proposal.resolved_item_id = target.id
         else:
             proposal.resolved_product_id = target.id
+    from backend.receipts import resolve_proposal
+    db.session.flush()
+    db.session.refresh(proposal)
+    resolve_proposal(proposal)
     db.session.commit()
 
 
