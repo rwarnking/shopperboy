@@ -222,6 +222,33 @@ export interface RecipeIngredient {
   unit: string;
 }
 
+export interface MediaItem {
+  id: number;
+  kind: "movie" | "series" | "season" | "episode" | "book" | "game";
+  parent_id: number | null;
+  number: number | null;
+  title: string;
+  description: string | null;
+  release_year: number | null;
+  duration_minutes: number | null;
+  completed: boolean;
+  version: number;
+  created_at: string;
+}
+
+export interface MediaActivity {
+  id: number;
+  item_id: number;
+  item_title: string;
+  actor_id: number;
+  activity_type: "watch" | "read" | "play";
+  started_at: string;
+  timezone: string;
+  duration_minutes: number;
+  progress_minutes: number | null;
+  note: string | null;
+}
+
 export interface Recipe {
   id: number;
   name: string;

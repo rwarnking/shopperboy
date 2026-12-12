@@ -3,7 +3,10 @@ import { onMounted, ref, watch } from "vue";
 import { request, type RatingEntry, type User } from "../services/api";
 import { currentUser } from "../stores/auth";
 
-const props = defineProps<{ kind: "item" | "product"; targetId: number }>();
+const props = defineProps<{
+  kind: "item" | "product" | "media";
+  targetId: number;
+}>();
 const members = ref<User[]>([]);
 const selectedUser = ref(currentUser.value?.id ?? 0);
 const history = ref<RatingEntry[]>([]);
@@ -24,15 +27,19 @@ async function load(page = 1) {
   const version = ++loadVersion;
   if (page === 1) loaded.value = false;
   const params = new URLSearchParams({
-    kind: props.kind,
-    target_id: String(props.targetId),
     user_id: String(selectedUser.value),
     page: String(page),
   });
+  if (props.kind !== "media") {
+    params.set("kind", props.kind);
+    params.set("target_id", String(props.targetId));
+  }
   const result = await request<{
     history: RatingEntry[];
     next_page: number | null;
-  }>(`/ratings?${params}`);
+  }>(
+    `${props.kind === "media" ? `/media/${props.targetId}/ratings` : "/ratings"}?${params}`,
+  );
   if (version !== loadVersion) return;
   history.value =
     page === 1 ? result.history : [...history.value, ...result.history];
@@ -69,12 +76,14 @@ onMounted(() =>
 async function save() {
   saving.value = true;
   await perform(async () => {
-    await request("/ratings", "POST", {
-      kind: props.kind,
-      target_id: props.targetId,
-      value: value.value,
-      comment: comment.value,
-    });
+    const data = { value: value.value, comment: comment.value };
+    await request(
+      props.kind === "media" ? `/media/${props.targetId}/ratings` : "/ratings",
+      "POST",
+      props.kind === "media"
+        ? data
+        : { ...data, kind: props.kind, target_id: props.targetId },
+    );
     await load();
     message.value = "Rating saved.";
   });

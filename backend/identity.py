@@ -396,6 +396,7 @@ def merge_households(invitation_id, actor, chosen, default_from=None, meal_choic
                      expected_meal_conflicts=None):
     from backend.money import MoneyAccount, MoneyCategory, MoneySettings, Transaction, Transfer
     from backend.inventory import InventoryEntry
+    from backend.media import MediaItem
     from backend.recurring import RecurringRule
     from backend.recipes import Meal, Recipe, RecipeOperation, meal_conflicts
     from backend.receipts import ReceiptOperation
@@ -470,7 +471,7 @@ def merge_households(invitation_id, actor, chosen, default_from=None, meal_choic
         update(User).where(User.household_id == source.id).values(household_id=target.id)
     )
     for model in (MoneyAccount, MoneyCategory, Transaction, Transfer, RecurringRule, ShoppingList,
-                  InventoryEntry, Recipe, Meal, RecipeOperation, ReceiptOperation):
+                  InventoryEntry, Recipe, Meal, RecipeOperation, ReceiptOperation, MediaItem):
         db.session.execute(
             update(model).where(model.household_id == source.id).values(household_id=target.id)
         )

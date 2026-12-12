@@ -49,3 +49,27 @@ it("waits for the existing rating before allowing edits", async () => {
   ).toBeUndefined();
   wrapper.unmount();
 });
+
+it("uses the media-specific rating endpoint", async () => {
+  mocks.request.mockReset();
+  mocks.request.mockImplementation((path: string) =>
+    Promise.resolve(
+      path === "/household"
+        ? { members: [{ id: 1, username: "alice" }] }
+        : { history: [], next_page: null },
+    ),
+  );
+  const wrapper = mount(RatingPanel, { props: { kind: "media", targetId: 7 } });
+  await flushPromises();
+  expect(mocks.request).toHaveBeenCalledWith(
+    "/media/7/ratings?user_id=1&page=1",
+  );
+  await wrapper.get('input[type="number"]').setValue("8");
+  await wrapper.get("form").trigger("submit");
+  await flushPromises();
+  expect(mocks.request).toHaveBeenCalledWith("/media/7/ratings", "POST", {
+    value: 8,
+    comment: "",
+  });
+  wrapper.unmount();
+});

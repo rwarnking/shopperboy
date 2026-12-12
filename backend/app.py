@@ -60,6 +60,7 @@ def create_app(config=None):
     from backend.catalog import catalog
     from backend.identity import bootstrap_main_admin, identity, protect_requests
     from backend.inventory import inventory
+    from backend.media import media
     from backend.money import money
     from backend.recurring import recurring
     from backend.recipes import recipes
@@ -78,6 +79,7 @@ def create_app(config=None):
     app.register_blueprint(recurring)
     app.register_blueprint(shopping)
     app.register_blueprint(inventory)
+    app.register_blueprint(media)
     app.register_blueprint(recipes)
     app.register_blueprint(receipts)
     app.cli.add_command(bootstrap_main_admin)
@@ -97,7 +99,7 @@ def create_app(config=None):
     def info():
         return jsonify(
             name="Shopperboy",
-            version="0.9.0",
+            version="0.10.0",
             api="v1",
         )
 

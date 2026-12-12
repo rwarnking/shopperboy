@@ -7,7 +7,7 @@
 
 - [Description](#description)
 - [Features](#features)
-  - [Running v0.9.0](#running-v090)
+  - [Running v0.10.0](#running-v0100)
 - [Development](#development)
   - [Dependencies](#dependencies)
   - [Docker persistence](#docker-persistence)
@@ -16,8 +16,7 @@
 ## Description
 
 Shopperboy is a household information system for money, groceries, inventory,
-recipes, and media. Version 0.9.0 adds local receipt scanning.
-Media is not yet implemented.
+recipes, and media. Version 0.10.0 adds media and activity tracking.
 
 ## Features
 
@@ -36,10 +35,11 @@ Media is not yet implemented.
 - Household stock, purchase transfers, consumption and adjustment history
 - Recipes, meal calendar, cooking, shopping suggestions and recipe ratings
 - Local English/German receipt OCR, review, and atomic purchase recording
+- Household media, episode hierarchies, activity sessions and personal ratings
 - Period comparisons and money-over-time overview
 - Automated backend and frontend test setup
 
-## Running v0.9.0
+## Running v0.10.0
 
 The recommended deployment is Docker Compose:
 
@@ -180,6 +180,33 @@ Unidentified purchases can remain unresolved and be identified later on
 Shopping. Product proposals require admin review; accepted or resolved
 proposals automatically identify linked purchases without exposing receipt
 details to reviewers. Add those purchases to Inventory after identification.
+
+On Media, add movies, series, books or games. Add seasons to a series and
+episodes to a season; record TV sessions on episodes. Metadata and duration
+are optional. Each session records a local start time in the member's timezone,
+minutes spent, an optional progress position and note. Time spent is the sum
+of sessions (including rewatches); position is the latest explicitly recorded
+position by session start time, not the sum. A known duration shows that
+position as minutes and a percentage. Series and season time totals include
+their episodes. Completion is always manual; mark a movie complete only after
+watching it from start to finish. Each household member can independently
+rate a movie, series, season, episode, book or game and view rating history.
+
+The media API uses `/api/v1/media`: `GET` lists household records with
+`page`, `roots`, `kind`, `parent_id` and `q` filters; `POST` creates a record.
+`GET` and `PATCH /media/<id>` read and update metadata and manual completion;
+updates require the current `version`. Seasons require a series `parent_id`,
+and episodes require a season `parent_id`. The `GET` and `POST` endpoints at
+`/media/<id>/activities` list or record sessions; series and season lists
+include their episodes, but new TV sessions must name an episode. A session
+contains `activity_type` (`watch`, `read` or `play`), `started_at` as a local
+`YYYY-MM-DDTHH:MM` date and time in the current user's timezone, positive
+integer `duration_minutes`, optional integer `progress_minutes` and `note`,
+and a UUID `request_key`. Retry with the same key and identical data. Session
+responses return UTC `started_at` and the recorded timezone. Ratings use
+`GET` and `POST /media/<id>/ratings`, with optional `user_id` when reading.
+List endpoints return `next_page`; errors use the standard JSON
+`error.message`. Media and activity records are retained rather than deleted.
 
 For a local backend:
 
