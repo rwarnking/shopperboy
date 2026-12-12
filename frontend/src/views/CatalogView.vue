@@ -2,6 +2,7 @@
 import { onMounted, ref } from "vue";
 import RatingPanel from "../components/RatingPanel.vue";
 import ProductPrices from "../components/ProductPrices.vue";
+import RelatedRecipes from "../components/RelatedRecipes.vue";
 import {
   request,
   type Category,
@@ -290,6 +291,10 @@ async function categoryAction(path: string, data: object, method = "POST") {
           />
           <ProductPrices
             :key="`prices-${selectedProduct.id}`"
+            :product-id="selectedProduct.id"
+          />
+          <RelatedRecipes
+            :key="`recipes-${selectedProduct.id}`"
             :product-id="selectedProduct.id"
           />
         </div>

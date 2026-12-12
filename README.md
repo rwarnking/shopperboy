@@ -7,7 +7,7 @@
 
 - [Description](#description)
 - [Features](#features)
-  - [Running v0.7.0](#running-v070)
+  - [Running v0.8.0](#running-v080)
 - [Development](#development)
   - [Dependencies](#dependencies)
   - [Docker persistence](#docker-persistence)
@@ -16,8 +16,8 @@
 ## Description
 
 Shopperboy is a household information system for money, groceries, inventory,
-recipes, and media. Version 0.7.0 adds household inventory and consumption.
-Recipes and media are not yet implemented.
+recipes, and media. Version 0.8.0 adds recipes and meal planning.
+Media is not yet implemented.
 
 ## Features
 
@@ -34,10 +34,11 @@ Recipes and media are not yet implemented.
 - Recurring income and expenses with automatic recovery after downtime
 - Shopping lists, purchase items, private prices and purchase-time ratings
 - Household stock, purchase transfers, consumption and adjustment history
+- Recipes, meal calendar, cooking, shopping suggestions and recipe ratings
 - Period comparisons and money-over-time overview
 - Automated backend and frontend test setup
 
-## Running v0.7.0
+## Running v0.8.0
 
 The recommended deployment is Docker Compose:
 
@@ -74,7 +75,9 @@ merged household name. The source household's members retain their accounts
 and roles. Other pending invitations remain available when possible.
 If both households have a default payment method, the recipient must explicitly
 choose which one to retain. Both households' accounts, cash balances,
-categories, and transactions are preserved.
+categories, and transactions are preserved. For conflicting meal dates, select
+which household's entry stays on the calendar; the other entry and its cooking
+history remain archived.
 
 Open Catalog and ratings to browse groceries, submit item or product proposals,
 and rate them. Any signed-in user can propose changes; an application admin
@@ -145,6 +148,24 @@ Inventory write API requests require a unique UUID `request_key`. Retry an
 uncertain request with the same key and identical payload to avoid recording it
 twice; reusing a key with different data is rejected. Inventory events also
 require the entry's current `version`.
+
+On Recipes, create a recipe with general or specific ingredients, then plan one
+meal per day. Planned quantities reserve stock in date order for estimates but
+do not physically consume it. A general ingredient may use a matching general
+entry or a product of that grocery. Each ingredient uses one inventory entry;
+review and select the entry before cooking. Fractional counted or packaged
+ingredients, incompatible units and insufficient stock must be corrected
+before cooking. Recording cooking atomically saves the event and consumption.
+Its request ID can be retried without consuming stock twice. Cooking captures
+the recipe and quantities as they were; correcting a cooked meal does
+not rewrite stock, so adjust inventory separately when needed.
+
+Review missing ingredients for a recipe or all planned meals before adding
+selected suggestions to a shopping list. Planning estimates choose the largest
+remaining compatible entry for each ingredient, in date order; they never sum
+multiple entries for one ingredient. If stock or plans change before
+confirmation, review the refreshed suggestions. Product pages link household
+recipes; recipe ratings are separate from product ratings.
 
 For a local backend:
 

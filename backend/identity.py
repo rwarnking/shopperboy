@@ -2,7 +2,7 @@ import hashlib
 import hmac
 import re
 import secrets
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from functools import wraps
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -327,6 +327,7 @@ def change_role(user_id):
 
 def invitation_json(invitation):
     from backend.money import MoneySettings
+    from backend.recipes import meal_conflicts
 
     source_settings = db.session.get(MoneySettings, invitation.source_id)
     target_settings = db.session.get(MoneySettings, invitation.target_id)
@@ -341,6 +342,8 @@ def invitation_json(invitation):
             source_settings and source_settings.default_account_id
             and target_settings and target_settings.default_account_id
         ),
+        "meal_conflicts": (meal_conflicts(invitation.source_id, invitation.target_id)
+                           if g.user.household_id == invitation.target_id else []),
     }
 
 
@@ -389,10 +392,12 @@ def invite():
     return jsonify(invitation=invitation_json(invitation)), 201
 
 
-def merge_households(invitation_id, actor, chosen, default_from=None):
+def merge_households(invitation_id, actor, chosen, default_from=None, meal_choices=None,
+                     expected_meal_conflicts=None):
     from backend.money import MoneyAccount, MoneyCategory, MoneySettings, Transaction, Transfer
     from backend.inventory import InventoryEntry
     from backend.recurring import RecurringRule
+    from backend.recipes import Meal, Recipe, RecipeOperation, meal_conflicts
     from backend.shopping import ShoppingList
 
     invitation = db.session.get(Invitation, invitation_id)
@@ -407,6 +412,14 @@ def merge_households(invitation_id, actor, chosen, default_from=None):
         db.select(Household).where(Household.id.in_(ids)).order_by(Household.id)
         .with_for_update()
     ).scalars().all()
+    for household_id in ids:
+        locked = db.session.execute(
+            update(Household).where(
+                Household.id == household_id, Household.merged_into_id.is_(None)
+            ).values(id=Household.id)
+        )
+        if locked.rowcount != 1:
+            raise IdentityError("A household has already been merged.", 409)
     db.session.refresh(invitation, with_for_update=True)
     db.session.refresh(actor, with_for_update=True)
     if actor.role != "read-and-write":
@@ -425,6 +438,13 @@ def merge_households(invitation_id, actor, chosen, default_from=None):
     target_default = target_settings.default_account_id if target_settings else None
     if source_default and target_default and default_from not in ("source", "target"):
         raise IdentityError("Choose which household's default payment method to retain.")
+    conflicts = meal_conflicts(invitation.source_id, invitation.target_id)
+    if conflicts and expected_meal_conflicts != conflicts:
+        raise IdentityError("Conflicting meals changed; reload and review them.", 409)
+    if not isinstance(meal_choices, dict):
+        meal_choices = {}
+    if any(meal_choices.get(conflict["date"]) not in ("source", "target") for conflict in conflicts):
+        raise IdentityError("Choose which meal to keep for each conflicting date.")
     selected_default = (source_default if default_from == "source" else target_default) \
         if source_default and target_default else source_default or target_default
     claimed = db.session.execute(
@@ -439,11 +459,17 @@ def merge_households(invitation_id, actor, chosen, default_from=None):
     target = db.session.get(Household, invitation.target_id)
     if chosen == "source":
         target.name = source.name
+    for conflict in conflicts:
+        day = conflict["date"]
+        loser = target.id if meal_choices[day] == "source" else source.id
+        db.session.execute(update(Meal).where(
+            Meal.household_id == loser, Meal.active_date == date.fromisoformat(day)
+        ).values(active_date=None, version=Meal.version + 1))
     db.session.execute(
         update(User).where(User.household_id == source.id).values(household_id=target.id)
     )
     for model in (MoneyAccount, MoneyCategory, Transaction, Transfer, RecurringRule, ShoppingList,
-                  InventoryEntry):
+                  InventoryEntry, Recipe, Meal, RecipeOperation):
         db.session.execute(
             update(model).where(model.household_id == source.id).values(household_id=target.id)
         )
@@ -483,7 +509,8 @@ def merge_households(invitation_id, actor, chosen, default_from=None):
 def accept_invitation(invitation_id):
     data = body()
     user = merge_households(invitation_id, g.user, data.get("household_name_from"),
-                            data.get("default_payment_from"))
+                            data.get("default_payment_from"), data.get("meal_choices"),
+                            data.get("expected_meal_conflicts"))
     return jsonify(user=user_json(user))
 
 

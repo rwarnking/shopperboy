@@ -16,6 +16,19 @@ export interface Invitation {
   status: string;
   created_at: string;
   needs_default_choice: boolean;
+  meal_conflicts: {
+    date: string;
+    source_recipe: string;
+    target_recipe: string;
+    source_cooked: boolean;
+    target_cooked: boolean;
+    source_meal_id: number;
+    source_version: number;
+    source_people: number;
+    target_meal_id: number;
+    target_version: number;
+    target_people: number;
+  }[];
 }
 
 export interface AdminUser {
@@ -198,6 +211,69 @@ export interface InventoryEvent {
   actor_id: number;
   created_at: string;
   timezone: string;
+}
+
+export interface RecipeIngredient {
+  id: number;
+  item_id: number | null;
+  product_id: number | null;
+  name: string;
+  quantity: string;
+  unit: string;
+}
+
+export interface Recipe {
+  id: number;
+  name: string;
+  description: string | null;
+  instructions: string;
+  servings: number;
+  preparation_minutes: number;
+  version: number;
+  created_at: string;
+  updated_at: string;
+  ingredients: RecipeIngredient[];
+}
+
+export interface Meal {
+  id: number;
+  recipe_id: number;
+  recipe: string;
+  date: string;
+  people: number;
+  version: number;
+  cooked_at: string | null;
+  archived: boolean;
+  snapshot: {
+    recipe: Recipe;
+    date: string;
+    people: number;
+    consumption: { entry_id: number; quantity: string; unit: string }[];
+  } | null;
+}
+
+export interface RecipeRequirement {
+  meal_id: number;
+  date: string;
+  recipe: string;
+  ingredient_id: number;
+  name: string;
+  quantity: string;
+  available: string;
+  missing: string;
+  unit: string;
+  planned_entry_id: number | null;
+  candidates: InventoryEntry[];
+}
+
+export interface RecipeSuggestion {
+  key: string;
+  recipe: string;
+  name: string;
+  item_id: number | null;
+  product_id: number | null;
+  quantity: string;
+  unit: string;
 }
 
 export interface PriceSummary {

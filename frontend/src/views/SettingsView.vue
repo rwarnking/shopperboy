@@ -16,6 +16,7 @@ const inviteUsername = ref("");
 const timezone = ref(currentUser.value?.timezone ?? "UTC");
 const choices = ref<Record<number, string>>({});
 const paymentChoices = ref<Record<number, string>>({});
+const mealChoices = ref<Record<number, Record<string, string>>>({});
 const error = ref("");
 const message = ref("");
 const loading = ref(false);
@@ -75,6 +76,8 @@ async function accept(invitation: Invitation) {
     await request(`/household/invitations/${invitation.id}/accept`, "POST", {
       household_name_from: choices.value[invitation.id],
       default_payment_from: paymentChoices.value[invitation.id],
+      meal_choices: mealChoices.value[invitation.id] ?? {},
+      expected_meal_conflicts: invitation.meal_conflicts,
     });
     await refreshUser();
     await load();
@@ -198,13 +201,44 @@ async function loadMore() {
                 <option value="target">{{ invitation.target.name }}</option>
               </select>
             </label>
+            <p v-if="invitation.meal_conflicts.length">
+              Choose the active calendar entry for each conflict. The other
+              entry and any cooking history remain archived.
+            </p>
+            <label
+              v-for="conflict in invitation.meal_conflicts"
+              :key="conflict.date"
+            >
+              Meal on {{ conflict.date }}
+              <select
+                v-model="(mealChoices[invitation.id] ??= {})[conflict.date]"
+                required
+              >
+                <option disabled value="">Choose a household</option>
+                <option value="source">
+                  {{ invitation.source.name }}: {{ conflict.source_recipe }},
+                  {{ conflict.source_people }} people ({{
+                    conflict.source_cooked ? "cooked" : "planned"
+                  }})
+                </option>
+                <option value="target">
+                  {{ invitation.target.name }}: {{ conflict.target_recipe }},
+                  {{ conflict.target_people }} people ({{
+                    conflict.target_cooked ? "cooked" : "planned"
+                  }})
+                </option>
+              </select>
+            </label>
             <button
               type="submit"
               :disabled="
                 loading ||
                 !choices[invitation.id] ||
                 (invitation.needs_default_choice &&
-                  !paymentChoices[invitation.id])
+                  !paymentChoices[invitation.id]) ||
+                invitation.meal_conflicts.some(
+                  (conflict) => !mealChoices[invitation.id]?.[conflict.date],
+                )
               "
             >
               Accept and merge
