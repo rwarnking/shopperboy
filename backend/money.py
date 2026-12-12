@@ -411,11 +411,17 @@ def create_transaction():
 @money.patch("/transactions/<int:transaction_id>")
 @writable
 def correct_transaction(transaction_id):
+    from backend.shopping import PurchaseItem
+
     transaction = scoped(Transaction, transaction_id, "transaction")
     data = body()
     if type(data.get("version")) is not int or data["version"] != transaction.version:
         raise IdentityError("Transaction changed; reload and try again.", 409)
     values = transaction_values(data)
+    if values["kind"] != "expense" and db.session.execute(
+        db.select(PurchaseItem.id).where(PurchaseItem.transaction_id == transaction.id).limit(1)
+    ).first():
+        raise IdentityError("An expense with purchase items cannot be changed to income.", 409)
     if values["date"] == transaction.date and values["time"] == transaction.time:
         values["timezone"] = transaction.timezone
     validate_event_time(values["date"], values["time"], values["timezone"])

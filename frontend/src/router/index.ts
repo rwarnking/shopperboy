@@ -6,6 +6,7 @@ import AuthView from "../views/AuthView.vue";
 import SettingsView from "../views/SettingsView.vue";
 import CatalogView from "../views/CatalogView.vue";
 import MoneyView from "../views/MoneyView.vue";
+import ShoppingView from "../views/ShoppingView.vue";
 
 const placeholder = (title: string) => ({
   component: PlaceholderView,
@@ -19,7 +20,7 @@ const router = createRouter({
     { path: "/register", name: "register", component: AuthView },
     { path: "/", name: "dashboard", component: DashboardView },
     { path: "/money", name: "money", component: MoneyView },
-    { path: "/shopping", name: "shopping", ...placeholder("Shopping") },
+    { path: "/shopping", name: "shopping", component: ShoppingView },
     { path: "/recipes", name: "recipes", ...placeholder("Recipes") },
     { path: "/media", name: "media", ...placeholder("Media") },
     { path: "/catalog", name: "catalog", component: CatalogView },

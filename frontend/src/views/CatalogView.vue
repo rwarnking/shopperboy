@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from "vue";
 import RatingPanel from "../components/RatingPanel.vue";
+import ProductPrices from "../components/ProductPrices.vue";
 import {
   request,
   type Category,
@@ -286,6 +287,10 @@ async function categoryAction(path: string, data: object, method = "POST") {
             :key="selectedProduct.id"
             kind="product"
             :target-id="selectedProduct.id"
+          />
+          <ProductPrices
+            :key="`prices-${selectedProduct.id}`"
+            :product-id="selectedProduct.id"
           />
         </div>
       </article>

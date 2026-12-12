@@ -130,6 +130,60 @@ export interface RecurringRule {
   next_slot: string;
 }
 
+export interface ShoppingList {
+  id: number;
+  name: string;
+  version: number;
+  created_at: string;
+  archived: boolean;
+}
+
+export interface ShoppingItem {
+  id: number;
+  list_id: number;
+  item_id: number | null;
+  product_id: number | null;
+  name: string;
+  category_id: number;
+  category: string;
+  quantity: string;
+  unit: string;
+  note: string | null;
+  created_at: string;
+  completed_at: string | null;
+  archived: boolean;
+  version: number;
+}
+
+export interface Purchase {
+  id: number;
+  transaction_id: number;
+  product_id: number | null;
+  item_id: number | null;
+  category_id: number | null;
+  shopping_item_id: number | null;
+  description: string;
+  quantity: string;
+  unit: string;
+  unit_price: string | null;
+  total: string;
+  adjustment: string | null;
+  date: string;
+  time: string | null;
+  timezone: string;
+  version: number;
+}
+
+export interface PriceSummary {
+  unit: string;
+  purchase_count: number;
+  total_spent: string;
+  priced_count: number;
+  minimum: string | null;
+  maximum: string | null;
+  average: string | null;
+}
+
 export interface MoneyTransfer {
   id: number;
   version: number;

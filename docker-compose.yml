@@ -2,7 +2,7 @@
 services:
   shopperboy:
     build: .
-    image: shopperboy:0.5.0
+    image: shopperboy:0.6.0
     ports:
       - "${SHOPPERBOY_BIND_ADDRESS:-127.0.0.1}:5000:5000"
     environment:

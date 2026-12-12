@@ -7,7 +7,7 @@
 
 - [Description](#description)
 - [Features](#features)
-  - [Running v0.5.0](#running-v050)
+  - [Running v0.6.0](#running-v060)
 - [Development](#development)
   - [Dependencies](#dependencies)
   - [Docker persistence](#docker-persistence)
@@ -16,9 +16,8 @@
 ## Description
 
 Shopperboy is a household information system for money, groceries, inventory,
-recipes, and media. Version 0.5.0 adds recurring household finances.
-The shopping, inventory, recipe, and media domains are not yet
-implemented.
+recipes, and media. Version 0.6.0 adds shopping lists and purchase history.
+Inventory, recipes, and media are not yet implemented.
 
 ## Features
 
@@ -33,10 +32,11 @@ implemented.
 - Individual grocery and product ratings with household-visible history
 - Bank, credit card and cash accounts, transactions, transfers and savings
 - Recurring income and expenses with automatic recovery after downtime
+- Shopping lists, purchase items, private prices and purchase-time ratings
 - Period comparisons and money-over-time overview
 - Automated backend and frontend test setup
 
-## Running v0.5.0
+## Running v0.6.0
 
 The recommended deployment is Docker Compose:
 
@@ -111,6 +111,22 @@ run `python -m backend.worker` in a separate terminal after migrating the
 database, in addition to the web server. Keep one or more workers running
 while the application is in use; database constraints and household locks
 prevent duplicate occurrences across concurrent workers.
+
+On the Shopping page, create household lists and add a general grocery or a
+specific product. Count and package quantities must be whole; weight and volume
+can have up to six decimal places. Completing a list item records neither a
+purchase nor inventory. Completed items remain visible and can be reopened.
+Lists and items can be archived and restored without losing linked history.
+
+To record a purchase item, first create an expense on the Money page, then
+attach the product, quantity, optional unit price, total paid and optional
+adjustment on Shopping. The entered total is preserved independently of unit
+price and quantity. A purchase can link a whole matching list item, but not a
+partial quantity; linking does not complete it. Product pages display the
+household's price history and totals. Unit-price statistics are grouped by the
+exact recorded unit, without conversion. Purchase corrections retain history.
+Price-versus-rating analysis uses a selected household member's rating at
+purchase time; it omits missing or ambiguous ratings and unknown unit prices.
 
 For a local backend:
 
@@ -218,6 +234,22 @@ server resolves the user and household from the session, not client IDs.
   through Sunday=7 for weekly rules and a day of the month otherwise;
   yearly rules also specify `month`. The transaction response includes
   `recurring_rule_id` for generated entries.
+- `GET` and `POST /api/v1/shopping/lists`, `PATCH /shopping/lists/<id>`,
+  and `GET` or `POST /shopping/lists/<id>/items` manage shopping lists.
+  `PATCH /shopping/items/<id>` edits, completes, reopens, archives or restores
+  an item. Set `include_archived=1` to list archived plans. Updates require
+  the last-read `version`. Items identify exactly one `item_id` or `product_id`;
+  quantities are decimal strings in `count`, `package`, `g`, `kg`, `ml` or `l`.
+- `GET` and `POST /api/v1/shopping/purchases` list and create purchase items
+  attached to an existing household expense. `PATCH /shopping/purchases/<id>`
+  corrects one, with `GET /shopping/purchases/<id>/revisions` for history.
+  A `shopping_item_id`, when supplied, must match a whole, not partially
+  fulfilled list item. Prices and totals are decimal strings in euros.
+- `GET /api/v1/shopping/products/<id>/prices` returns household-private
+  purchase history and exact-unit price summaries. `GET /shopping/price-rating`
+  accepts `user_id`, `category_id`, `start`, `end`, `minimum_count` and `page`.
+  Results exclude purchases without a known unit price or determinable
+  purchase-time rating; the minimum count includes all matching purchases.
 
 API errors use an HTTP error status and `{"error":{"message":"..."}}`.
 
@@ -227,7 +259,7 @@ Docker Compose stores SQLite data in the `shopperboy-data` named volume mounted
 at `/app/data`. Container replacement does not remove that volume. Back it up
 by copying the database file only while the container is stopped. Restore by
 placing `shopperboy.db` in the volume at `/app/data`, then start the container
-to apply migrations. Back up before upgrading; the v0.5.0 migration preserves
+to apply migrations. Back up before upgrading; the v0.6.0 migration preserves
 existing account and household data.
 
 ## License
