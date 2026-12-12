@@ -142,4 +142,4 @@ def test_upgrade_preserves_existing_database(tmp_path):
     assert result.exit_code == 0, result.output
     with app.app_context():
         assert db.session.execute(db.text("SELECT value FROM settings WHERE key='old'")).scalar_one() == "data"
-        assert db.session.execute(db.text("SELECT version_num FROM alembic_version")).scalar_one() == "20261212_0004"
+        assert db.session.execute(db.text("SELECT version_num FROM alembic_version")).scalar_one() == "20261212_0005"

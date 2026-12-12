@@ -87,6 +87,7 @@ class Transaction(db.Model):
     version = db.Column(db.Integer, nullable=False, default=1)
     account = db.relationship("MoneyAccount")
     category = db.relationship("MoneyCategory")
+    recurring_occurrence = db.relationship("RecurringOccurrence", uselist=False)
 
 
 class TransactionRevision(db.Model):
@@ -243,6 +244,8 @@ def transaction_json(transaction):
         "created_at": transaction.created_at.isoformat() + "Z",
         "modified_at": transaction.modified_at.isoformat() + "Z",
         "version": transaction.version,
+        "recurring_rule_id": (transaction.recurring_occurrence.rule_id
+                              if transaction.recurring_occurrence else None),
     }
 
 

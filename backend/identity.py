@@ -288,6 +288,14 @@ def update_account():
     tz = body().get("timezone")
     if not valid_timezone(tz):
         return fail("Choose a valid IANA timezone.")
+    household_id = g.user.household_id
+    locked = db.session.execute(update(Household).where(
+        Household.id == household_id, Household.merged_into_id.is_(None)
+    ).values(id=Household.id))
+    db.session.refresh(g.user)
+    if locked.rowcount != 1 or g.user.household_id != household_id:
+        db.session.rollback()
+        return fail("Household changed; reload and try again.", 409)
     g.user.timezone = tz
     db.session.commit()
     return jsonify(user=user_json(g.user))
@@ -383,6 +391,7 @@ def invite():
 
 def merge_households(invitation_id, actor, chosen, default_from=None):
     from backend.money import MoneyAccount, MoneyCategory, MoneySettings, Transaction, Transfer
+    from backend.recurring import RecurringRule
 
     invitation = db.session.get(Invitation, invitation_id)
     if invitation is None or invitation.target_id != actor.household_id:
@@ -431,7 +440,7 @@ def merge_households(invitation_id, actor, chosen, default_from=None):
     db.session.execute(
         update(User).where(User.household_id == source.id).values(household_id=target.id)
     )
-    for model in (MoneyAccount, MoneyCategory, Transaction, Transfer):
+    for model in (MoneyAccount, MoneyCategory, Transaction, Transfer, RecurringRule):
         db.session.execute(
             update(model).where(model.household_id == source.id).values(household_id=target.id)
         )

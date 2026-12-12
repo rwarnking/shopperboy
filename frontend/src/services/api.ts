@@ -107,6 +107,27 @@ export interface MoneyTransaction {
   source: string;
   created_at: string;
   modified_at: string;
+  recurring_rule_id: number | null;
+}
+
+export interface RecurringRule {
+  id: number;
+  version: number;
+  owner_id: number;
+  owner_timezone: string;
+  account_id: number;
+  category_id: number;
+  kind: "income" | "expense";
+  name: string;
+  amount: string;
+  frequency: "weekly" | "monthly" | "yearly";
+  day: number;
+  month: number;
+  time: string;
+  start_date: string;
+  end_date: string | null;
+  active: boolean;
+  next_slot: string;
 }
 
 export interface MoneyTransfer {

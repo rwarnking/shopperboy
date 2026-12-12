@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from "vue";
+import RecurringRules from "../components/RecurringRules.vue";
 import {
   request,
   type MoneyAccount,
@@ -144,6 +145,12 @@ async function loadDefault() {
   );
   defaultAccount.value = result.account_id;
   if (!transactionId.value) transactionAccount.value = result.account_id;
+}
+
+function refreshAfterRecurring() {
+  return perform(async () => {
+    await Promise.all([loadOverview(), loadTransactions()]);
+  });
 }
 
 onMounted(() =>
@@ -607,6 +614,12 @@ function accountNameFor(id: number) {
           </fieldset>
         </form>
       </article>
+      <RecurringRules
+        :accounts="overview?.accounts ?? []"
+        :categories="categories"
+        :today="today"
+        @changed="refreshAfterRecurring"
+      />
       <article class="card">
         <h2>
           {{ transactionId ? "Correct transaction" : "Record transaction" }}
@@ -700,6 +713,9 @@ function accountNameFor(id: number) {
             {{ transaction.account }}; {{ transaction.category }}; source:
             {{ transaction.source }}; created {{ transaction.created_at }}; last
             modified {{ transaction.modified_at }}
+            <span v-if="transaction.recurring_rule_id">
+              ; recurring rule #{{ transaction.recurring_rule_id }}
+            </span>
           </p>
           <button
             v-if="currentUser?.role === 'read-and-write'"

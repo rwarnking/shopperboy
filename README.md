@@ -7,15 +7,16 @@
 
 - [Description](#description)
 - [Features](#features)
-  - [Running v0.4.0](#running-v040)
+  - [Running v0.5.0](#running-v050)
 - [Development](#development)
   - [Dependencies](#dependencies)
   - [Docker persistence](#docker-persistence)
 - [License](#license)
 
 ## Description
+
 Shopperboy is a household information system for money, groceries, inventory,
-recipes, and media. Version 0.4.0 adds household financial records.
+recipes, and media. Version 0.5.0 adds recurring household finances.
 The shopping, inventory, recipe, and media domains are not yet
 implemented.
 
@@ -31,10 +32,11 @@ implemented.
 - Seeded grocery catalog with admin-managed categories and reviewed proposals
 - Individual grocery and product ratings with household-visible history
 - Bank, credit card and cash accounts, transactions, transfers and savings
+- Recurring income and expenses with automatic recovery after downtime
 - Period comparisons and money-over-time overview
 - Automated backend and frontend test setup
 
-## Running v0.4.0
+## Running v0.5.0
 
 The recommended deployment is Docker Compose:
 
@@ -59,7 +61,8 @@ There is currently no password reset or user removal.
 After registering, a trusted server operator can bootstrap the main-admin once:
 
 ```sh
-docker compose exec shopperboy flask --app backend.wsgi:app bootstrap-main-admin USERNAME
+docker compose exec shopperboy flask --app backend.wsgi:app \
+  bootstrap-main-admin USERNAME
 ```
 
 Only the main-admin can grant or revoke application admin access from Settings.
@@ -90,7 +93,24 @@ entries cannot be placed reliably across a timezone or opening boundary, the
 affected balance is shown as unavailable rather than guessed. Savings are
 recorded income minus recorded expenses, excluding transfers, grouped by the
 date originally recorded. End-of-day balances use the viewing user's timezone.
-Recurring transactions are not yet implemented.
+Recurring rules record weekly, monthly or yearly transactions automatically.
+The rule owner’s current timezone determines new occurrences; recorded
+transactions retain their original timezone and can be corrected with history.
+An absent month day is moved to the first valid day after it. Nonexistent local
+times move forward to the first valid instant; ambiguous times use the first
+occurrence. Rules can be edited or ended without rewriting history, and their
+next occurrence can be skipped. Overdue transactions are recorded under the old
+rule before an edit; an inactive rule does not generate transactions for its
+inactive period.
+
+The Docker container runs a recurring worker alongside the web server. It
+checks for due occurrences at startup and every 30 seconds; missed occurrences
+are recovered after downtime. Worker errors are logged and retried, and the
+container exits if either service stops unexpectedly. For local development,
+run `python -m backend.worker` in a separate terminal after migrating the
+database, in addition to the web server. Keep one or more workers running
+while the application is in use; database constraints and household locks
+prevent duplicate occurrences across concurrent workers.
 
 For a local backend:
 
@@ -191,6 +211,13 @@ server resolves the user and household from the session, not client IDs.
   `month` (with `month=YYYY-MM`) or `custom` (with `start` and `end` dates).
   It reports period savings, cumulative balances, comparisons and time-series
   values. A null balance or percentage represents unavailable information.
+- `GET` and `POST /api/v1/money/recurring-rules` list and create rules;
+  `PATCH /money/recurring-rules/<id>` edits a rule, and a POST to
+  `/money/recurring-rules/<id>/skip` skips its next occurrence. Mutations of
+  existing rules require the last-read `version`. The `day` is Monday=1
+  through Sunday=7 for weekly rules and a day of the month otherwise;
+  yearly rules also specify `month`. The transaction response includes
+  `recurring_rule_id` for generated entries.
 
 API errors use an HTTP error status and `{"error":{"message":"..."}}`.
 
@@ -200,7 +227,7 @@ Docker Compose stores SQLite data in the `shopperboy-data` named volume mounted
 at `/app/data`. Container replacement does not remove that volume. Back it up
 by copying the database file only while the container is stopped. Restore by
 placing `shopperboy.db` in the volume at `/app/data`, then start the container
-to apply migrations. Back up before upgrading; the v0.4.0 migration preserves
+to apply migrations. Back up before upgrading; the v0.5.0 migration preserves
 existing account and household data.
 
 ## License
