@@ -349,6 +349,70 @@ export interface MoneyOverview {
   series: (MoneyPeriod & { balance: string | null })[];
 }
 
+export interface AnalysisFilters {
+  start: string;
+  end: string;
+  user_id: number;
+  category_id: number | null;
+  minimum_count: number;
+  timezone: string;
+}
+
+export interface AnalysisOverview {
+  filters: AnalysisFilters;
+  finance_categories: {
+    category: string;
+    kind: string;
+    amount: string;
+    count: number;
+  }[];
+  grocery_months: { month: string; amount: string; count: number }[];
+  grocery_categories: {
+    category_id: number | null;
+    category: string;
+    amount: string;
+    count: number;
+  }[];
+  consumption: { unit: string; quantity: string }[];
+  media_activity: { kind: string; sessions: number; minutes: number }[];
+  media_ratings: { rating: number; count: number }[];
+}
+
+export interface AnalysisProduct {
+  id: number;
+  name: string;
+  purchase_count: number;
+  total_spent: string;
+  current_rating: number | null;
+}
+
+export interface AnalysisRecipe {
+  id: number;
+  name: string;
+  cooked_count: number;
+  known_cost_count: number;
+  known_cost: string | null;
+  current_rating: number | null;
+}
+
+export interface DashboardSummary {
+  month_start: string;
+  through: string;
+  timezone: string;
+  open_shopping_items: number;
+  inventory_entries: number;
+  grocery_spending: string | null;
+  media_minutes: number | null;
+  recent_expenses: { description: string; amount: string; date: string }[];
+  recent_media: {
+    title: string;
+    kind: string;
+    minutes: number;
+    started_at: string;
+    timezone: string;
+  }[];
+}
+
 export class ApiError extends Error {
   constructor(
     message: string,

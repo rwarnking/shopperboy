@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
+import PriceRatingScatter from "./PriceRatingScatter.vue";
 import {
   request,
   type Category,
@@ -23,6 +24,25 @@ const error = ref("");
 const busy = ref(false);
 const applied = ref("");
 const appliedParams = ref("");
+const scatterGroups = computed(() => {
+  const groups = new Map<
+    string,
+    { rating: number; price: number; label: string }[]
+  >();
+  for (const point of observations.value) {
+    if (point.unit_price === null) continue;
+    const price = Number(point.unit_price);
+    if (!Number.isFinite(price)) continue;
+    const values = groups.get(point.unit) ?? [];
+    values.push({
+      rating: point.rating,
+      price,
+      label: `${point.date}: ${point.product}`,
+    });
+    groups.set(point.unit, values);
+  }
+  return [...groups].map(([unit, data]) => ({ unit, data }));
+});
 
 async function loadCategories(page = 1) {
   busy.value = true;
@@ -109,7 +129,8 @@ onMounted(async () => {
     <h2>Purchase price and rating</h2>
     <p>
       Only purchases with a known unit price and a determinable rating at
-      purchase time are shown. Units are not converted.
+      purchase time are shown. Units are not converted. These filters and the
+      loaded observations are independent of the other analysis sections.
     </p>
     <p v-if="error" class="error" role="alert">{{ error }}</p>
     <form class="form" @submit.prevent="load()">
@@ -152,6 +173,15 @@ onMounted(async () => {
       </fieldset>
     </form>
     <p>{{ applied }}</p>
+    <p v-if="scatterGroups.length">
+      Charts show the loaded observations only, separated by recorded unit.
+    </p>
+    <PriceRatingScatter
+      v-for="group in scatterGroups"
+      :key="group.unit"
+      :unit="group.unit"
+      :data="group.data"
+    />
     <p v-if="!observations.length">
       No complete observations for these filters.
     </p>

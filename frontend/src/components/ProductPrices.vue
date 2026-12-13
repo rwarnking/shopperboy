@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
+import TimeSeriesChart from "./TimeSeriesChart.vue";
 import { request, type PriceSummary, type Purchase } from "../services/api";
 
 const props = defineProps<{ productId: number }>();
@@ -10,6 +11,24 @@ const latest = ref<Purchase | null>(null);
 const nextPage = ref<number | null>(null);
 const error = ref("");
 const busy = ref(false);
+const priceSeries = computed(() => {
+  const groups = new Map<string, Purchase[]>();
+  for (const purchase of purchases.value) {
+    if (purchase.unit_price === null) continue;
+    const rows = groups.get(purchase.unit) ?? [];
+    rows.push(purchase);
+    groups.set(purchase.unit, rows);
+  }
+  return [...groups].map(([unit, rows]) => ({
+    unit,
+    data: rows
+      .sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id)
+      .map((row) => ({
+        label: `${row.date} #${row.id}`,
+        values: [Number(row.unit_price)],
+      })),
+  }));
+});
 
 async function load(page = 1) {
   busy.value = true;
@@ -63,6 +82,19 @@ onMounted(() => load());
       {{ group.average === null ? "unknown" : `€${group.average}` }}.
     </p>
     <h4>Purchase history</h4>
+    <p v-if="priceSeries.length">
+      Price charts show loaded purchases with known unit prices, separated by
+      unit. Same-day points are ordered by purchase ID, not necessarily purchase
+      time.
+    </p>
+    <TimeSeriesChart
+      v-for="group in priceSeries"
+      :key="group.unit"
+      :title="`Unit-price history per ${group.unit}`"
+      unit="EUR"
+      :series="['Unit price']"
+      :data="group.data"
+    />
     <p v-for="purchase in purchases" :key="purchase.id">
       {{ purchase.date }} {{ purchase.time ?? "(time unknown)" }} ({{
         purchase.timezone

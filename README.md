@@ -7,7 +7,7 @@
 
 - [Description](#description)
 - [Features](#features)
-  - [Running v0.10.0](#running-v0100)
+  - [Running v0.11.0](#running-v0110)
 - [Development](#development)
   - [Dependencies](#dependencies)
   - [Docker persistence](#docker-persistence)
@@ -16,7 +16,7 @@
 ## Description
 
 Shopperboy is a household information system for money, groceries, inventory,
-recipes, and media. Version 0.10.0 adds media and activity tracking.
+recipes, and media. Version 0.11.0 adds a dashboard and cross-domain analysis.
 
 ## Features
 
@@ -37,9 +37,10 @@ recipes, and media. Version 0.10.0 adds media and activity tracking.
 - Local English/German receipt OCR, review, and atomic purchase recording
 - Household media, episode hierarchies, activity sessions and personal ratings
 - Period comparisons and money-over-time overview
+- Dashboard and D3 analysis of finances, groceries, recipes, and media
 - Automated backend and frontend test setup
 
-## Running v0.10.0
+## Running v0.11.0
 
 The recommended deployment is Docker Compose:
 
@@ -207,6 +208,32 @@ responses return UTC `started_at` and the recorded timezone. Ratings use
 `GET` and `POST /media/<id>/ratings`, with optional `user_id` when reading.
 List endpoints return `next_page`; errors use the standard JSON
 `error.message`. Media and activity records are retained rather than deleted.
+
+The Dashboard summarizes the current month and recent household activity.
+Analysis shows recorded financial flows and balances, itemized groceries,
+consumption, product ratings and prices, recipe use and costs, and media
+activity. Missing information is unavailable, not zero; a recorded balance
+is not necessarily a complete bank balance. Transfers do not count as income
+or expenses. Charts are approximate; exact amounts are shown in the text.
+
+Analysis date filters apply to the transaction's recorded date for money and
+purchases, and to the viewing member's timezone for consumption, cooking and
+media sessions. Grocery category applies only to purchase summaries; minimum
+count applies only to products. Product and recipe ratings and media rating
+distributions are the selected member's current ratings, regardless of dates.
+The separate price-versus-rating section has its own filters and uses ratings
+at purchase time. It omits missing or ambiguous ratings and unknown prices.
+Prices are grouped by their recorded unit; consumption is grouped by base
+unit without combining count, package, weight and volume.
+
+Recipe costs use cooking snapshots and the proportional recorded purchase
+total for consumed inventory. A cooking's cost is unavailable if any stock
+lacks purchase provenance, has a corrected purchase, or was increased before
+cooking. Totals cover only cookings with known costs; the page shows the number
+of covered cookings alongside the total. The authenticated `/api/v1/analysis`
+endpoints `dashboard`, `overview`, `products` and `recipes` are restricted to
+the current household. The latter three accept `start`, `end`, `user_id`,
+`category_id`, and `minimum_count`; product and recipe results are paginated.
 
 For a local backend:
 

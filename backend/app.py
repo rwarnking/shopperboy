@@ -57,6 +57,7 @@ def create_app(config=None):
 
     db.init_app(app)
     migrate.init_app(app, db)
+    from backend.analysis import analysis
     from backend.catalog import catalog
     from backend.identity import bootstrap_main_admin, identity, protect_requests
     from backend.inventory import inventory
@@ -75,6 +76,7 @@ def create_app(config=None):
     app.before_request(protect_requests)
     app.register_blueprint(identity)
     app.register_blueprint(catalog)
+    app.register_blueprint(analysis)
     app.register_blueprint(money)
     app.register_blueprint(recurring)
     app.register_blueprint(shopping)
@@ -99,7 +101,7 @@ def create_app(config=None):
     def info():
         return jsonify(
             name="Shopperboy",
-            version="0.10.0",
+            version="0.11.0",
             api="v1",
         )
 

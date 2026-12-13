@@ -1,7 +1,6 @@
 import { createRouter, createWebHistory } from "vue-router";
 import { authError, currentUser, ensureUser } from "../stores/auth";
 import DashboardView from "../views/DashboardView.vue";
-import PlaceholderView from "../views/PlaceholderView.vue";
 import AuthView from "../views/AuthView.vue";
 import SettingsView from "../views/SettingsView.vue";
 import CatalogView from "../views/CatalogView.vue";
@@ -11,11 +10,7 @@ import InventoryView from "../views/InventoryView.vue";
 import RecipesView from "../views/RecipesView.vue";
 import ReceiptsView from "../views/ReceiptsView.vue";
 import MediaView from "../views/MediaView.vue";
-
-const placeholder = (title: string) => ({
-  component: PlaceholderView,
-  props: { title },
-});
+import AnalysisView from "../views/AnalysisView.vue";
 
 const router = createRouter({
   history: createWebHistory(),
@@ -31,7 +26,7 @@ const router = createRouter({
     { path: "/media", name: "media", component: MediaView },
     { path: "/catalog", name: "catalog", component: CatalogView },
     { path: "/ratings", redirect: "/catalog" },
-    { path: "/analysis", name: "analysis", ...placeholder("Analysis") },
+    { path: "/analysis", name: "analysis", component: AnalysisView },
     { path: "/settings", name: "settings", component: SettingsView },
   ],
 });
