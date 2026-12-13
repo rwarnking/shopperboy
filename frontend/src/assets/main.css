@@ -25,6 +25,7 @@ a {
 .nav-bar {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 1.5rem;
   padding: 1rem 1.5rem;
   border-bottom: 1px solid #374151;
@@ -39,6 +40,8 @@ a {
 .nav-links {
   display: flex;
   flex-wrap: wrap;
+  min-width: 0;
+  align-items: center;
   gap: 0.25rem 1rem;
 }
 
@@ -52,7 +55,8 @@ a {
 }
 
 main {
-  max-width: 1100px;
+  width: 100%;
+  max-width: 100rem;
   margin: 0 auto;
   padding: 2rem 1.5rem;
 }
@@ -72,85 +76,103 @@ h1 {
 
 .card-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
   gap: 1rem;
 }
 
+.card-grid + .card-grid {
+  margin-top: 1rem;
+}
+
 .card {
+  min-width: 0;
+  overflow-wrap: anywhere;
   border: 1px solid #374151;
   border-radius: 0.75rem;
   padding: 1.25rem;
   background: rgb(31 41 55 / 72%);
 }
 
+.narrow {
+  max-width: 32rem;
+}
+
+.settings-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 1rem;
+}
+
+.form,
+.form label {
+  display: grid;
+  gap: 0.6rem;
+}
+
+fieldset {
+  min-width: 0;
+}
+
+input,
+select,
+textarea,
+button {
+  max-width: 100%;
+  font: inherit;
+  padding: 0.6rem;
+  border: 1px solid #6b7280;
+  border-radius: 0.35rem;
+  color: inherit;
+  background: #111827;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.nav-button {
+  padding: 0.35rem;
+  border: 0;
+}
+
+.error {
+  color: #fca5a5;
+}
+
+.plain-list {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.plain-list label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.invitation {
+  border-top: 1px solid #374151;
+  margin-top: 1rem;
+}
+
+.table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
 @media (width <= 720px) {
   .nav-bar {
     align-items: flex-start;
     flex-direction: column;
-  }
-
-  .narrow {
-    max-width: 32rem;
-  }
-
-  .settings-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
-    gap: 1rem;
-  }
-
-  .form,
-  .form label {
-    display: grid;
-    gap: 0.6rem;
-  }
-
-  input,
-  select,
-  button {
-    font: inherit;
-    padding: 0.6rem;
-    border: 1px solid #6b7280;
-    border-radius: 0.35rem;
-    color: inherit;
-    background: #111827;
-  }
-
-  button {
-    cursor: pointer;
-  }
-
-  button:disabled {
-    cursor: not-allowed;
-    opacity: 0.6;
-  }
-
-  .nav-button {
-    padding: 0.35rem;
-    border: 0;
-  }
-
-  .error {
-    color: #fca5a5;
-  }
-
-  .plain-list {
-    display: grid;
-    gap: 0.75rem;
-    padding: 0;
-    list-style: none;
-  }
-
-  .plain-list label {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-  }
-
-  .invitation {
-    border-top: 1px solid #374151;
-    margin-top: 1rem;
   }
 
   .nav-links {

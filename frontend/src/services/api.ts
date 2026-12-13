@@ -422,6 +422,20 @@ export class ApiError extends Error {
   }
 }
 
+async function readResponse<T>(response: Response, failure: string): Promise<T> {
+  // Gateways and proxies can answer with a non-JSON body.
+  const result = (await response.json().catch(() => null)) as
+    | (T & { error?: { message?: string } })
+    | null;
+  if (!response.ok) {
+    throw new ApiError(result?.error?.message ?? failure, response.status);
+  }
+  if (result === null) {
+    throw new ApiError("The server returned an unexpected response.", response.status);
+  }
+  return result;
+}
+
 export async function request<T>(
   path: string,
   method = "GET",
@@ -439,14 +453,7 @@ export async function request<T>(
     credentials: "same-origin",
     body: data === undefined ? undefined : JSON.stringify(data),
   });
-  const result = await response.json();
-  if (!response.ok) {
-    throw new ApiError(
-      result.error?.message ?? "The request failed.",
-      response.status,
-    );
-  }
-  return result as T;
+  return readResponse<T>(response, "The request failed.");
 }
 
 export async function uploadReceipt<T>(file: File): Promise<T> {
@@ -460,13 +467,7 @@ export async function uploadReceipt<T>(file: File): Promise<T> {
     credentials: "same-origin",
     body: file,
   });
-  const result = await response.json();
-  if (!response.ok)
-    throw new ApiError(
-      result.error?.message ?? "The upload failed.",
-      response.status,
-    );
-  return result as T;
+  return readResponse<T>(response, "The upload failed.");
 }
 
 export function getInfo(): Promise<ApiInfo> {

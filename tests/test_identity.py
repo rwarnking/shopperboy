@@ -105,6 +105,29 @@ def test_household_merge_isolation_and_roles(app):
         assert db.session.get(Household, alice_user["household"]["id"]).merged_into_id == bob_user["household"]["id"]
 
 
+def test_oversized_numbers_are_rejected_cleanly_and_headers_are_set(app):
+    client = app.test_client()
+    register(client, "alice")
+    huge = 10**30
+    assert client.get(f"/api/v1/media/{huge}").status_code == 404
+    for path in (
+        f"/api/v1/analysis/overview?user_id={huge}",
+        f"/api/v1/catalog/items?category_id={huge}",
+        f"/api/v1/catalog/items?page={huge}",
+        f"/api/v1/media?parent_id={huge}",
+    ):
+        response = client.get(path)
+        assert response.status_code == 400, path
+        assert response.get_json()["error"]["message"]
+    assert send(client, "PATCH", f"/api/v1/household/members/{huge}",
+                {"role": "read-only"}).status_code == 404
+    response = client.get("/api/v1/household")
+    assert response.headers["X-Content-Type-Options"] == "nosniff"
+    assert response.headers["X-Frame-Options"] == "DENY"
+    assert "frame-ancestors 'none'" in response.headers["Content-Security-Policy"]
+    assert response.headers["Cache-Control"] == "no-store"
+
+
 def test_bootstrap_and_admin_permissions(app):
     alice, bob, other = app.test_client(), app.test_client(), app.test_client()
     alice_user = register(alice, "alice")

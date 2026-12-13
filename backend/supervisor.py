@@ -17,7 +17,7 @@ def main():
     try:
         processes.append(subprocess.Popen([sys.executable, "-m", "backend.worker"]))
         processes.append(subprocess.Popen([
-            "gunicorn", "--bind", "0.0.0.0:5000", "--workers", "1",
+            "gunicorn", "--bind", "0.0.0.0:5000", "--workers", "1", "--threads", "4",
             "--timeout", "120", "backend.wsgi:app",
         ]))
         while not stopping:

@@ -52,7 +52,9 @@ docker compose up --build -d
 ```
 
 Open `http://localhost:5000` and register the first account. The container runs
-migrations automatically and starts Gunicorn. The placeholder secret is
+migrations automatically and starts Gunicorn and the recurring worker as an
+unprivileged user. Startup updates ownership of the persistent data directory
+to support existing volumes. The placeholder secret is
 rejected; never commit the real `.env` file. Keep the same secret across
 restarts or existing sessions will stop working.
 

@@ -9,5 +9,6 @@ case "${SHOPPERBOY_SECRET_KEY:-}" in
 esac
 
 mkdir -p /app/data
-flask --app backend.wsgi:app db upgrade
-exec python -m backend.supervisor
+chown -R shopperboy:shopperboy /app/data
+gosu shopperboy flask --app backend.wsgi:app db upgrade
+exec gosu shopperboy python -m backend.supervisor

@@ -8,10 +8,23 @@ from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import event
 from sqlalchemy.engine import Engine
 from werkzeug.exceptions import HTTPException
+from werkzeug.routing import IntegerConverter
 
 
 db = SQLAlchemy()
 migrate = Migrate()
+MAX_ID = 2**63 - 1
+CONTENT_SECURITY_POLICY = (
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+    "img-src 'self' data:; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+)
+
+
+class BoundedIntegerConverter(IntegerConverter):
+    """Reject IDs that SQLite cannot represent instead of failing in the query."""
+
+    def __init__(self, map, fixed_digits=0, min=None, max=None, signed=False):
+        super().__init__(map, fixed_digits, min, MAX_ID if max is None else max, signed)
 
 
 @event.listens_for(Engine, "connect")
@@ -55,6 +68,7 @@ def create_app(config=None):
     if not app.config["SECRET_KEY"]:
         raise RuntimeError("SHOPPERBOY_SECRET_KEY must be configured.")
 
+    app.url_map.converters["int"] = BoundedIntegerConverter
     db.init_app(app)
     migrate.init_app(app, db)
     from backend.analysis import analysis
@@ -91,6 +105,21 @@ def create_app(config=None):
         if request.path == "/api" or request.path.startswith("/api/"):
             return jsonify(error={"message": error.description}), error.code
         return error
+
+    @app.errorhandler(OverflowError)
+    def number_out_of_range(_error):
+        # Oversized integers in query strings or JSON bodies cannot be bound to SQLite.
+        return jsonify(error={"message": "A number is outside the supported range."}), 400
+
+    @app.after_request
+    def security_headers(response):
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "same-origin")
+        response.headers.setdefault("Content-Security-Policy", CONTENT_SECURITY_POLICY)
+        if request.path.startswith("/api/"):
+            response.headers.setdefault("Cache-Control", "no-store")
+        return response
 
     @app.get("/api/v1/health")
     def health():

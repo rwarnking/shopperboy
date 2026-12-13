@@ -655,6 +655,7 @@ async function saveRating() {
     </div>
 
     <h2>Meal calendar</h2>
+    <div class="table-scroll" role="region" aria-label="Meal calendar" tabindex="0">
     <table>
       <thead>
         <tr>
@@ -724,6 +725,7 @@ async function saveRating() {
         </tr>
       </tbody>
     </table>
+    </div>
     <button
       v-if="mealNext"
       type="button"
